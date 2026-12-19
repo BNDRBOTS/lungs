@@ -14,7 +14,7 @@ import type { Bus, Uniforms } from './types';
 import type { LungSound } from './audio';
 
 const CAM_PTS: [number, number, number][] = [
-  [0, 8, 76], [0, 8.6, 69], [-3.5, 12, 50], [0, 29, 32], [0, 44, 15], [0, 40.5, 4], [0, 33, 0], [0, 24, 0],
+  [0, 8, 76], [0, 8.6, 69], [-5, 13, 52], [0, 29, 32], [0, 44, 15], [0, 40.5, 4], [0, 33, 0], [0, 24, 0],
   [0, 16, 0], [0.8, 11.5, 0], [5, 7.5, 0.3], [10.5, 2.5, 0.8], [14.5, -3.5, 0.5], [17, -9.5, -0.5],
   [18.6, -15.5, 0], [19.5, -23, 3], [21, -31, 12], [28, -36, 32], [42, -34, 56], [50, -30, 70],
 ];
@@ -107,7 +107,7 @@ export class Experience {
     const openMain = tubePts.map((p) => airwayOpen(p.y));
 
     const leftCurve = new THREE.CatmullRomCurve3(LEFT_PTS.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-    const leftPts = resample(leftCurve.getPoints(500), 0.16);
+    const leftPts = leftCurve.getSpacedPoints(Math.ceil(leftCurve.getLength() / 0.16));
     const radLeft = leftPts.map((p) => airwayR(p.y, 99));
     const openLeft = leftPts.map((p) => airwayOpen(p.y));
 
@@ -269,7 +269,7 @@ export class Experience {
         ppos[i * 3 + 2] = -60 + rnd() * 160;
       } else {
         const t = 0.2 + rnd() * 0.55;
-        const c = this.curve.getPointAt(t);
+        const c = this.curve.getPoint(t);
         const o = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(Math.pow(rnd(), 0.6) * 4.5);
         ppos[i * 3] = c.x + o.x;
         ppos[i * 3 + 1] = c.y + o.y;
@@ -374,8 +374,7 @@ export class Experience {
   };
 
   private tgtA(t: number, out: THREE.Vector3) {
-    // Keys are on the remapped arc timeline (u = t^1.6 in frame()), which
-    // restores the original parametric pacing the windows below were tuned for.
+    // Keys are on the parametric timeline the chapter windows were authored for.
     const k: [number, number][] = [[0, 8], [0.1, 9], [0.17, 24], [0.22, 38]];
     let y = k[k.length - 1][1];
     for (let i = 0; i < k.length - 1; i++)
@@ -399,19 +398,15 @@ export class Experience {
     const prev = this.smoothed;
     this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 4.6));
     const t = clamp(this.smoothed, 0, 1) * 0.9999;
-    // Pacing remap onto the arc-length curve: u = t^1.6 spends the early scroll
-    // on the exterior approach and entry (where chapters I-II are staged), then
-    // lets the fall through the base accelerate. Without it, arc-length travel
-    // puts Chapter I deep inside a black bore. All flight windows below use u;
-    // audio mapping keeps the raw scroll t.
-    const u = Math.pow(t, 1.6);
+    // Parametric flight parameter: the authored staging (chapter windows,
+    // gaze keys, fades) is timed on getPoint's parameter, exactly as shipped.
     const speed = Math.abs(this.smoothed - prev) / Math.max(dt, 1e-3);
     const response = 1 - Math.exp(-dt * 6);
     bus.speed += (speed - bus.speed) * response;
     bus.progress = this.smoothed;
 
     // pointer parallax eases toward its target instead of snapping to the pointer
-    const pl = 1 - Math.exp(-dt * 5);
+    const pl = 1 - Math.exp(-dt * 8);
     bus.px += (bus.tx - bus.px) * pl;
     bus.py += (bus.ty - bus.py) * pl;
 
@@ -430,35 +425,36 @@ export class Experience {
       bus.bins[i] = this.sound.on ? this.sound.bins[Math.min(63, i * 2)] / 255 : synth;
     }
 
-    // camera flight (scratch vectors: no per-frame allocation in the hot loop).
-    // Arc-length parameterization: constant travel speed along the curve instead
-    // of parametric surges and stalls through the control points.
-    const pos = this.curve.getPointAt(u, this._pos);
-    const tan = this.curve.getTangentAt(u, this._tan);
+    // Camera flight on the curve's parametric timeline (getPoint), as authored:
+    // chapter windows, gaze keys and fades were all tuned against it. Switching
+    // to arc-length (getPointAt) without retiming every window shifted the
+    // staging (Chapter I inside the bore) — that experiment is reverted.
+    const pos = this.curve.getPoint(t, this._pos);
+    const tan = this.curve.getTangent(t, this._tan);
     const target = this._target.copy(pos).addScaledVector(tan, 10);
-    const hero = this.tgtA(u, this._hero);
-    target.lerp(hero, 1 - smooth(0.2, 0.29, u));
-    target.lerp(this._final, smooth(0.84, 0.98, u));
+    const hero = this.tgtA(t, this._hero);
+    target.lerp(hero, 1 - smooth(0.2, 0.29, t));
+    target.lerp(this._final, smooth(0.84, 0.98, t));
     const f = this._f.copy(target).sub(pos).normalize();
     const wv = smooth(0.55, 0.92, Math.abs(f.y));
-    const spin = 0.5 * smooth(0.3, 0.5, u) + (Math.PI - 0.5) * smooth(0.66, 0.86, u);
+    const spin = 0.5 * smooth(0.3, 0.5, t) + (Math.PI - 0.5) * smooth(0.66, 0.86, t);
     const hv = this._hv.set(-Math.sin(spin), 0, -Math.cos(spin));
     camera.up.set(0, 1 - wv, 0).addScaledVector(hv, wv).normalize();
     camera.position.copy(pos);
     if (!this.reducedMotion) {
-      camera.position.y += Math.sin(time * 0.6) * 0.035 * (1 - smooth(0.2, 0.3, u));
+      camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
     }
     // Damp the gaze itself: in tight bends the raw target whips around; an eased
     // look vector turns a corner the way a head would — continuously, never snapping.
-    this._look.lerp(target, this.reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2));
+    this._look.lerp(target, this.reducedMotion ? 1 : 1 - Math.exp(-dt * 5));
     camera.lookAt(this._look);
     camera.rotateY(this.reducedMotion ? 0 : -bus.px * 0.05);
     camera.rotateX(this.reducedMotion ? 0 : -bus.py * 0.035);
-    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.007 + bus.px * 0.012 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, u));
+    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
 
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
-    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 26, 0, 10));
+    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 38, 0, 16));
     this.fov += (wantFov - this.fov) * (1 - Math.exp(-dt * 4.8));
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
@@ -474,17 +470,17 @@ export class Experience {
     this.lightC.intensity = 240 * pulse;
     this.lightM.intensity = 240 * pulse;
     this.statics.forEach((s, i) => (s.l.intensity = s.base * (0.8 + breath * 0.5 + U.uAudio.value * 0.6 + 0.06 * Math.sin(time * 3 + i))));
-    const end = smooth(0.9, 1, u);
-    this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, u));
-    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, u), 0.2 * end);
-    const sv = Math.max(1 - smooth(0.12, 0.24, u), 0.3 * end);
+    const end = smooth(0.9, 1, t);
+    this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
+    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
+    const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
     this.splats.forEach((m) => (m.opacity = 0.26 * sv));
-    this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, u);
+    this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);
 
     // post
     this.bloom.strength = 0.38 + U.uAudio.value * 0.3 + breath * 0.06;
     this.grade.uniforms.uTime.value = this.reducedMotion ? 0 : time;
-    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.004 : 0.004 + clamp(bus.speed * 0.1, 0, 0.008) + U.uAudio.value * 0.005;
+    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.006 : 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
     this.composer.render();
     if (!bus.ready) bus.ready = true;
   };

@@ -154,7 +154,7 @@ export function branchTree(
     p.push(cur.clone());
   }
   const curve = new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0.5);
-  const samples = resample(curve.getPoints(Math.ceil(len / 0.03)), 0.18);
+  const samples = curve.getSpacedPoints(Math.ceil(len / 0.18));
   if (samples.length < 4) return;
   const radii = samples.map((_, i) => {
     const u = i / Math.max(1, samples.length - 1);

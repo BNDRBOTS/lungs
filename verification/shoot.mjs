@@ -207,9 +207,9 @@ for (const vp of ACTIVE_VIEWPORTS) {
     const fpsF0 = await page.evaluate(() => window.__frames || 0).catch(() => 0);
 
     const overflowPx = [];
-    // Mobile already has surface+inhale evidence from earlier runs; re-shoot just
-    // those two depths there and spend the run's budget on desktop depths.
-    const depths = vp.name === 'mobile' ? DEPTHS.slice(0, 2) : DEPTHS;
+    // Mobile proves the descent staging (surface, inhale, compression);
+    // desktop depths remain surface-only (software-renderer frame starvation).
+    const depths = vp.name === 'mobile' ? DEPTHS.slice(0, 3) : DEPTHS;
     for (const d of depths) {
       await page.evaluate((frac) => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
