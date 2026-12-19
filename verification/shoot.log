@@ -1,0 +1,173 @@
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[14.8s] fps=6
+[205.6s] shot verification/shots/mobile-surface.jpg overflow=0px
+[434.5s] ERROR viewport mobile: Page.captureScreenshot timed out. Increase the 'protocolTimeout' setting in launch/connect calls for a higher timeout if needed.
+[434.5s] viewport tablet 768x1024
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[16.9s] fps=4
+[169.6s] shot verification/shots/mobile-surface.jpg overflow=0px
+[560.3s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] SHOTS_ONLY=desktop,mobile -> mobile, desktop
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[13.7s] fps=3
+[53.2s] shot verification/shots/mobile-surface.jpg overflow=0px
+[93.6s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[204.5s] viewport desktop 1440x900
+[260.4s] goto
+[260.5s] loaded, waiting for loader
+[316.8s] fps=0
+[429.9s] shot verification/shots/desktop-surface.jpg overflow=0px
+[511.3s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=desktop -> desktop
+[0.2s] viewport desktop 1440x900
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[43.3s] fps=1
+[102.4s] screencast capture failed (blank capture (315 bytes)); falling back to page.screenshot
+[216.3s] shot verification/shots/desktop-surface.jpg overflow=0px
+[282.4s] screencast capture failed (blank capture (374 bytes)); falling back to page.screenshot
+[343.9s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[384.8s] screencast capture failed (blank capture (368 bytes)); falling back to page.screenshot
+[441.9s] shot verification/shots/desktop-compression.jpg overflow=0px
+[485.3s] screencast capture failed (blank capture (370 bytes)); falling back to page.screenshot
+[538.1s] shot verification/shots/desktop-finale.jpg overflow=0px
+[538.1s] reduced-motion pass
+[626.9s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[661.0s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] SHOTS_ONLY=desktop,mobile -> mobile, desktop
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.4s] loaded, waiting for loader
+[44.9s] shot verification/shots/mobile-surface.jpg overflow=0px
+[48.9s] settled at depth 0.225 after 4s
+[243.0s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[243.0s] session fps (swiftshader) ≈ 1.5
+[243.0s] viewport desktop 1440x900
+[250.0s] goto
+[250.0s] loaded, waiting for loader
+[310.0s] WARN loader never finished within 60s (pumping frames)
+[343.7s] shot verification/shots/desktop-surface.jpg overflow=0px
+[643.7s] WARN depth 0.225 never settled within 300s (hero still up)
+[723.6s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[1023.6s] WARN depth 0.6175 never settled within 300s (hero still up)
+[1168.0s] shot verification/shots/desktop-compression.jpg overflow=0px
+[1468.0s] WARN depth 0.97 never settled within 300s (hero still up)
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=mobile -> mobile
+[0.2s] viewport mobile 390x844
+[0.3s] goto
+[0.5s] loaded, waiting for loader
+[26.8s] shot verification/shots/mobile-surface.jpg overflow=0px
+[28.8s] settled at depth 0.225 after 2s
+[268.9s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[384.1s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[384.1s] session fps (swiftshader) ≈ 1
+[384.1s] reduced-motion pass
+[449.3s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[455.3s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] SHOTS_ONLY=mobile -> mobile
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[44.6s] shot verification/shots/mobile-surface.jpg overflow=0px
+[48.6s] settled at depth 0.225 after 4s
+[288.7s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[494.8s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[494.8s] session fps (swiftshader) ≈ 0.6
+[494.8s] reduced-motion pass
+[599.4s] WARN loader never finished within 60s (pumping frames)
+[606.3s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 156.647) errors=1
+[610.5s] DONE failures=1
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.3s] browser HeadlessChrome/160.0.8195.19
+[0.3s] SHOTS_ONLY=mobile -> mobile
+[0.3s] viewport mobile 390x844
+[0.4s] goto
+[0.5s] loaded, waiting for loader
+[58.7s] shot verification/shots/mobile-surface.jpg overflow=0px
+[65.7s] settled at depth 0.225 after 7s
+[305.8s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[611.8s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[611.8s] session fps (swiftshader) ≈ 0.5
+[611.8s] reduced-motion pass
+[686.4s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[778.2s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=mobile -> mobile
+[0.2s] viewport mobile 390x844
+[0.2s] goto
+[0.4s] loaded, waiting for loader
+[37.7s] shot verification/shots/mobile-surface.jpg overflow=0px
+[42.7s] settled at depth 0.225 after 5s
+[282.8s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[510.3s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[510.3s] session fps (swiftshader) ≈ 0.6
+[510.3s] reduced-motion pass
+[634.5s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[690.9s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=mobile -> mobile
+[0.2s] viewport mobile 390x844
+[0.2s] goto
+[0.4s] loaded, waiting for loader
+[42.6s] shot verification/shots/mobile-surface.jpg overflow=0px
+[46.6s] settled at depth 0.225 after 4s
+[286.7s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[494.4s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[494.5s] session fps (swiftshader) ≈ 0.6
+[494.5s] reduced-motion pass
+[614.5s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[717.8s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.4s] browser HeadlessChrome/160.0.8195.19
+[0.4s] SHOTS_ONLY=mobile -> mobile
+[0.4s] viewport mobile 390x844
+[0.4s] goto
+[0.5s] loaded, waiting for loader
+[35.3s] shot verification/shots/mobile-surface.jpg overflow=0px
+[38.3s] settled at depth 0.225 after 3s
+[278.4s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[308.8s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[308.8s] settled at depth 0.6175 after 0s
+[328.0s] shot verification/shots/mobile-compression.jpg overflow=0px
+[328.0s] session fps (swiftshader) ≈ 1.2
+[328.0s] reduced-motion pass
+[404.4s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[436.6s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.3s] browser HeadlessChrome/160.0.8195.19
+[0.3s] SHOTS_ONLY=mobile -> mobile
+[0.3s] viewport mobile 390x844
+[0.3s] goto
+[0.5s] loaded, waiting for loader
+[43.3s] shot verification/shots/mobile-surface.jpg overflow=0px
+[48.3s] settled at depth 0.225 after 5s
+[288.4s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[381.1s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[381.1s] settled at depth 0.6175 after 0s
+[406.6s] shot verification/shots/mobile-compression.jpg overflow=0px
+[406.6s] session fps (swiftshader) ≈ 0.9
+[406.7s] reduced-motion pass
+[473.6s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[511.3s] DONE failures=0

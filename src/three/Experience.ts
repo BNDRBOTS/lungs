@@ -43,14 +43,41 @@ export class Experience {
   private time = 0;
   private smoothed = 0;
   private fov = 38;
-  private raf = 0;
   private last = performance.now();
+  // Scratch vectors reused every frame: the flight loop must not allocate.
+  private _pos = new THREE.Vector3();
+  private _tan = new THREE.Vector3();
+  private _target = new THREE.Vector3();
+  private _hero = new THREE.Vector3();
+  private _final = new THREE.Vector3(0, -14, 0);
+  private _hv = new THREE.Vector3();
+  private _f = new THREE.Vector3();
+  private _look = new THREE.Vector3(0, 8, 0);
+  private finePointer = window.matchMedia('(pointer: fine)');
   private disposed = false;
+  private motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reducedMotion = this.motionQuery.matches;
+  private onMotionChange = (event: MediaQueryListEvent) => {
+    this.reducedMotion = event.matches;
+    if (event.matches) {
+      this.bus.px = 0;
+      this.bus.py = 0;
+      this.bus.tx = 0;
+      this.bus.ty = 0;
+    }
+  };
+  private onVisibility = () => this.renderer.setAnimationLoop(document.hidden ? null : this.frame);
 
   constructor(canvas: HTMLCanvasElement, private bus: Bus, private sound: LungSound) {
+    const lowBudget = this.reducedMotion || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer = renderer;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+    // A previous owner of this canvas may have released its context (dispose);
+    // restore it so a remount on the same canvas can render again.
+    const loseCtx = renderer.extensions.get('WEBGL_lose_context') as { restoreContext: () => void } | null;
+    if (loseCtx && renderer.getContext().isContextLost()) loseCtx.restoreContext();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowBudget ? 1.1 : coarsePointer ? 1.5 : 1.6));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.setClearColor(0x000000, 1);
@@ -80,7 +107,7 @@ export class Experience {
     const openMain = tubePts.map((p) => airwayOpen(p.y));
 
     const leftCurve = new THREE.CatmullRomCurve3(LEFT_PTS.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-    const leftPts = resample(leftCurve.getPoints(500), 0.16);
+    const leftPts = leftCurve.getSpacedPoints(Math.ceil(leftCurve.getLength() / 0.16));
     const radLeft = leftPts.map((p) => airwayR(p.y, 99));
     const openLeft = leftPts.map((p) => airwayOpen(p.y));
 
@@ -116,18 +143,22 @@ export class Experience {
     this.scene.add(group);
 
     /* ---------------- tunnels ---------------- */
-    const mainTube = buildRibbedTube(tubePts, radMain, openMain, 1.6, 40, 0.1);
-    const leftTube = buildRibbedTube(leftPts, radLeft, openLeft, 1.6, 40, 0.1);
+    // Finer radial tessellation keeps the cylindrical airway round in close-up without changing its silhouette.
+    const mainTube = buildRibbedTube(tubePts, radMain, openMain, 1.6, 64, 0.1);
+    const leftTube = buildRibbedTube(leftPts, radLeft, openLeft, 1.6, 64, 0.1);
     const branches: THREE.BufferGeometry[] = [];
     const spawn = (pts: THREE.Vector3[], rad: number[], from: number) => {
-      for (let i = 0; i < pts.length - 30; i += 28) {
+      for (let i = 0; i < pts.length - 30; i += 24) {
         if (pts[i].y > from) continue;
         const tan = pts[i + 6].clone().sub(pts[Math.max(0, i - 6)]).normalize();
         const perp = new THREE.Vector3(-tan.y, tan.x, 0).normalize();
         for (const sg of [1, -1]) {
-          const origin = pts[i].clone().addScaledVector(perp, sg * rad[i] * 0.95);
-          const dir = perp.clone().multiplyScalar(sg * 0.8).addScaledVector(tan, 0.5);
-          dir.z += (rnd() - 0.5) * 0.6;
+          // Start deep inside the airway wall so the branch tube intersects it with
+          // solid overlap — no floating seam where it emerges — and sweep it back
+          // along the flow so the junction reads as one continuous casting.
+          const origin = pts[i].clone().addScaledVector(perp, sg * rad[i] * 0.45);
+          const dir = perp.clone().multiplyScalar(sg * 0.62).addScaledVector(tan, 0.85);
+          dir.z += (rnd() - 0.5) * 0.35;
           branchTree(origin, dir, 0.7 + rnd() * 0.5, 3, rnd, branches);
         }
       }
@@ -139,8 +170,8 @@ export class Experience {
     this.scene.add(tubeMesh);
 
     /* ---------------- lights ---------------- */
-    this.lightC = new THREE.PointLight(0x00e5ff, 240, 0, 2);
-    this.lightM = new THREE.PointLight(0xff1fb4, 240, 0, 2);
+    this.lightC = new THREE.PointLight(0x63c2cf, 240, 0, 2);
+    this.lightM = new THREE.PointLight(0xdd688f, 240, 0, 2);
     this.scene.add(this.lightC, this.lightM, new THREE.AmbientLight(0x10131a, 0.12));
     const addStatic = (hex: number, p: [number, number, number], i: number) => {
       const l = new THREE.PointLight(hex, i, 0, 2);
@@ -148,26 +179,26 @@ export class Experience {
       this.scene.add(l);
       this.statics.push({ l, base: i });
     };
-    addStatic(0x00e5ff, [-22, 14, 14], 520);
-    addStatic(0xff1fb4, [24, 4, 14], 520);
-    addStatic(0x00e5ff, [-12, -8, 7], 160);
-    addStatic(0xff1fb4, [9, 10, 8], 120);
-    addStatic(0xaad8ff, [0, 46, 10], 140);
+    addStatic(0x63c2cf, [-22, 14, 14], 520);
+    addStatic(0xdd688f, [24, 4, 14], 520);
+    addStatic(0x63c2cf, [-12, -8, 7], 160);
+    addStatic(0xdd688f, [9, 10, 8], 120);
+    addStatic(0x9fc6d8, [0, 46, 10], 140);
 
     /* ---------------- paint splashes behind the silhouettes ---------------- */
     const splat = (c: [number, number, number], p: [number, number, number], size: number, seed: number, rot: number) => {
-      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.38, rotation: rot });
+      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.26, rotation: rot });
       const s = new THREE.Sprite(m);
       this.splats.push(m);
       s.position.set(p[0], p[1], -10.5);
       s.scale.setScalar(size);
       this.scene.add(s);
     };
-    splat([0, 220, 255], [-20, 15, 0], 26, 3, 0.2);
-    splat([0, 200, 255], [-25, -3, 0], 15, 8, 1.1);
-    splat([255, 30, 200], [24, 11, 0], 24, 5, 2.4);
-    splat([255, 30, 200], [22, -13, 0], 28, 9, 0.7);
-    splat([0, 220, 255], [-9, 23, 0], 12, 14, 2);
+    splat([105, 195, 205], [-20, 15, 0], 26, 3, 0.2);
+    splat([95, 185, 200], [-25, -3, 0], 15, 8, 1.1);
+    splat([220, 105, 150], [24, 11, 0], 24, 5, 2.4);
+    splat([220, 105, 150], [22, -13, 0], 28, 9, 0.7);
+    splat([105, 195, 205], [-9, 23, 0], 12, 14, 2);
 
     /* ---------------- radio rings ---------------- */
     const ringMat = (size: number, density: number, alpha: number) =>
@@ -181,7 +212,7 @@ export class Experience {
         uniforms: { uTime: U.uTime, uAudio: U.uAudio, uBreath: U.uBreath, uAlpha: { value: alpha }, uSize: { value: size }, uDensity: { value: density } },
       });
     const bdMat = ringMat(130, 0.19, 0.1);
-    const flMat = ringMat(260, 0.12, 0.22);
+    const flMat = ringMat(260, 0.12, 0.1);
     this.backdropU = bdMat.uniforms.uAlpha;
     this.floorU = flMat.uniforms.uAlpha;
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), bdMat);
@@ -245,7 +276,7 @@ export class Experience {
         ppos[i * 3 + 2] = c.z + o.z;
       }
       const m = rnd();
-      const c = m < 0.7 ? [0.35, 0.36, 0.4] : m < 0.85 ? [0, 1.6, 2] : [2, 0.2, 1.5];
+      const c = m < 0.7 ? [0.35, 0.36, 0.4] : m < 0.85 ? [0.25, 1.15, 1.3] : [1.35, 0.45, 1.05];
       pcol[i * 3] = c[0];
       pcol[i * 3 + 1] = c[1];
       pcol[i * 3 + 2] = c[2];
@@ -263,7 +294,7 @@ export class Experience {
     this.scene.add(pts);
 
     /* ---------------- dripping streaks ---------------- */
-    const DN = 190;
+    const DN = 70;
     const dpos = new Float32Array(DN * 6);
     const dT = new Float32Array(DN * 2);
     const dLen = new Float32Array(DN * 2);
@@ -273,9 +304,9 @@ export class Experience {
       const right = rnd() > 0.45;
       const x = right ? 7 + rnd() * 14 : -20 + rnd() * 13;
       const z = (rnd() - 0.5) * 12;
-      const len = 6 + Math.pow(rnd(), 1.6) * 34;
+      const len = 5 + Math.pow(rnd(), 1.6) * 14;
       const sd = rnd();
-      const c = right ? [1.8, 0.15, 1.3] : [0, 1.4, 1.8];
+      const c = right ? [1.3, 0.4, 1.0] : [0.25, 1.1, 1.35];
       for (let k = 0; k < 2; k++) {
         const j = i * 2 + k;
         dpos[j * 3] = x;
@@ -302,10 +333,10 @@ export class Experience {
     /* ---------------- post ---------------- */
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: lowBudget ? 0 : coarsePointer ? 2 : 4 });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.7, 0.6, 0.85);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.8, 0.78);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -313,26 +344,37 @@ export class Experience {
 
     this.resize();
     window.addEventListener('resize', this.resize);
-    window.addEventListener('pointermove', this.onPointer);
+    window.addEventListener('pointermove', this.onPointer, { passive: true });
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.motionQuery.addEventListener('change', this.onMotionChange);
     this.last = performance.now();
-    renderer.setAnimationLoop(this.frame);
+    renderer.setAnimationLoop(document.hidden ? null : this.frame);
   }
 
   private onPointer = (e: PointerEvent) => {
-    this.bus.px += ((e.clientX / window.innerWidth) * 2 - 1 - this.bus.px) * 1;
-    this.bus.py += ((e.clientY / window.innerHeight) * 2 - 1 - this.bus.py) * 1;
+    // Parallax targets only: touch scrolling must never fight the camera, and the
+    // smoothed values are eased in frame() so the pointer does not snap the view.
+    if (this.reducedMotion || !this.finePointer.matches || e.pointerType === 'touch') return;
+    this.bus.tx = clamp((e.clientX / window.innerWidth) * 2 - 1, -1, 1);
+    this.bus.ty = clamp((e.clientY / window.innerHeight) * 2 - 1, -1, 1);
   };
 
   private resize = () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    // Size from the canvas itself (100dvh CSS) rather than the layout viewport, so
+    // mobile browser chrome showing/hiding does not letterbox or soften the scene.
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || window.innerHeight));
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(w, h);
+    this.pointUniforms.uPx.value = this.renderer.getPixelRatio();
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   };
 
   private tgtA(t: number, out: THREE.Vector3) {
+    // Keys are on the parametric timeline the chapter windows were authored for.
     const k: [number, number][] = [[0, 8], [0.1, 9], [0.17, 24], [0.22, 38]];
     let y = k[k.length - 1][1];
     for (let i = 0; i < k.length - 1; i++)
@@ -354,20 +396,28 @@ export class Experience {
 
     // smooth scroll
     const prev = this.smoothed;
-    this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 3.2));
+    this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 4.6));
     const t = clamp(this.smoothed, 0, 1) * 0.9999;
+    // Parametric flight parameter: the authored staging (chapter windows,
+    // gaze keys, fades) is timed on getPoint's parameter, exactly as shipped.
     const speed = Math.abs(this.smoothed - prev) / Math.max(dt, 1e-3);
-    bus.speed += (speed - bus.speed) * 0.1;
+    const response = 1 - Math.exp(-dt * 6);
+    bus.speed += (speed - bus.speed) * response;
     bus.progress = this.smoothed;
 
+    // pointer parallax eases toward its target instead of snapping to the pointer
+    const pl = 1 - Math.exp(-dt * 8);
+    bus.px += (bus.tx - bus.px) * pl;
+    bus.py += (bus.ty - bus.py) * pl;
+
     // breath + audio
-    const b0 = 0.5 + 0.5 * Math.sin(time * 0.9 - 1.2);
+    const b0 = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(time * 0.9 - 1.2);
     const breath = b0 * b0 * (3 - 2 * b0);
-    U.uTime.value = time;
+    U.uTime.value = this.reducedMotion ? 0 : time;
     U.uBreath.value = breath;
     this.sound.setProgress(t);
     const lv = this.sound.on ? this.sound.level() : 0.1 + 0.2 * breath * breath + 0.12 * Math.max(0, Math.sin(time * 7.3) * Math.sin(time * 2.1));
-    U.uAudio.value += (lv - U.uAudio.value) * 0.12;
+    U.uAudio.value += (lv - U.uAudio.value) * (1 - Math.exp(-dt * 7.5));
     bus.level = U.uAudio.value;
     bus.breath = breath;
     for (let i = 0; i < 32; i++) {
@@ -375,29 +425,37 @@ export class Experience {
       bus.bins[i] = this.sound.on ? this.sound.bins[Math.min(63, i * 2)] / 255 : synth;
     }
 
-    // camera flight
-    const pos = this.curve.getPoint(t);
-    const tan = this.curve.getTangent(t);
-    const target = pos.clone().addScaledVector(tan, 10);
-    const hero = this.tgtA(t, new THREE.Vector3());
+    // Camera flight on the curve's parametric timeline (getPoint), as authored:
+    // chapter windows, gaze keys and fades were all tuned against it. Switching
+    // to arc-length (getPointAt) without retiming every window shifted the
+    // staging (Chapter I inside the bore) — that experiment is reverted.
+    const pos = this.curve.getPoint(t, this._pos);
+    const tan = this.curve.getTangent(t, this._tan);
+    const target = this._target.copy(pos).addScaledVector(tan, 10);
+    const hero = this.tgtA(t, this._hero);
     target.lerp(hero, 1 - smooth(0.2, 0.29, t));
-    target.lerp(new THREE.Vector3(0, -14, 0), smooth(0.84, 0.98, t));
-    const f = target.clone().sub(pos).normalize();
+    target.lerp(this._final, smooth(0.84, 0.98, t));
+    const f = this._f.copy(target).sub(pos).normalize();
     const wv = smooth(0.55, 0.92, Math.abs(f.y));
     const spin = 0.5 * smooth(0.3, 0.5, t) + (Math.PI - 0.5) * smooth(0.66, 0.86, t);
-    const hv = new THREE.Vector3(-Math.sin(spin), 0, -Math.cos(spin));
+    const hv = this._hv.set(-Math.sin(spin), 0, -Math.cos(spin));
     camera.up.set(0, 1 - wv, 0).addScaledVector(hv, wv).normalize();
     camera.position.copy(pos);
-    camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
-    camera.lookAt(target);
-    camera.rotateY(-bus.px * 0.05);
-    camera.rotateX(-bus.py * 0.035);
-    camera.rotateZ(Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
+    if (!this.reducedMotion) {
+      camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
+    }
+    // Damp the gaze itself: in tight bends the raw target whips around; an eased
+    // look vector turns a corner the way a head would — continuously, never snapping.
+    this._look.lerp(target, this.reducedMotion ? 1 : 1 - Math.exp(-dt * 5));
+    camera.lookAt(this._look);
+    camera.rotateY(this.reducedMotion ? 0 : -bus.px * 0.05);
+    camera.rotateX(this.reducedMotion ? 0 : -bus.py * 0.035);
+    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
 
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
-    const wantFov = baseFov + clamp(bus.speed * 38, 0, 16);
-    this.fov += (wantFov - this.fov) * 0.08;
+    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 38, 0, 16));
+    this.fov += (wantFov - this.fov) * (1 - Math.exp(-dt * 4.8));
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -413,26 +471,29 @@ export class Experience {
     this.lightM.intensity = 240 * pulse;
     this.statics.forEach((s, i) => (s.l.intensity = s.base * (0.8 + breath * 0.5 + U.uAudio.value * 0.6 + 0.06 * Math.sin(time * 3 + i))));
     const end = smooth(0.9, 1, t);
-    this.backdropU.value = 0.1 * Math.max(1 - smooth(0.1, 0.22, t), 0.0 * end);
-    this.floorU.value = 0.22 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
+    this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
+    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
     const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
-    this.splats.forEach((m) => (m.opacity = 0.38 * sv));
+    this.splats.forEach((m) => (m.opacity = 0.26 * sv));
     this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);
 
     // post
-    this.bloom.strength = 0.6 + U.uAudio.value * 0.5 + breath * 0.12;
-    this.grade.uniforms.uTime.value = time;
-    this.grade.uniforms.uAber.value = 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
+    this.bloom.strength = 0.38 + U.uAudio.value * 0.3 + breath * 0.06;
+    this.grade.uniforms.uTime.value = this.reducedMotion ? 0 : time;
+    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.006 : 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
     this.composer.render();
     if (!bus.ready) bus.ready = true;
   };
 
   dispose() {
     this.disposed = true;
-    cancelAnimationFrame(this.raf);
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this.resize);
     window.removeEventListener('pointermove', this.onPointer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.motionQuery.removeEventListener('change', this.onMotionChange);
     this.renderer.dispose();
+    // Release the GL context so remounts cannot exhaust the browser's context limit.
+    this.renderer.forceContextLoss();
   }
 }

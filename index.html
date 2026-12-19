@@ -2,16 +2,115 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>The Mechanical Lung — A Flight Into The Respirator</title>
-    <meta name="description" content="A scroll-driven 3D descent through a mechanical lung. Contrast peaking, colour as radio waves." />
+    <meta
+      name="description"
+      content="A scroll-driven WebGL descent through a mechanical respirator: 2,100 pistons, sound as colour, colour as radio waves. Audio optional; a browser with WebGL2 required."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Canonical: resolved to an absolute URL at runtime in src/main.tsx. A static
+         root-relative <link rel="canonical"> is treated as a bundler asset and breaks
+         the single-file build; og:url below carries the same signal statically. -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath d='M32 8v13' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M32 21c0 6-12 6-12 16v11a7 7 0 0 0 7 7h1c3 0 4-2 4-6V21z' fill='none' stroke='%237fd6de' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M32 21c0 6 12 6 12 16v11a7 7 0 0 1-7 7h-1c-3 0-4-2-4-6V21z' fill='none' stroke='%23e87aa2' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="apple-touch-icon" href="/og.jpg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Mechanical Lung" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="/" />
+    <meta property="og:title" content="The Mechanical Lung — A Flight Into The Respirator" />
+    <meta
+      property="og:description"
+      content="A scroll-driven 3D descent through a mechanical lung. Sound is colour, colour is a radio wave."
+    />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="Mechanical respirator lung with cyan left lobe, magenta right lobe and radio-wave rings on black" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Mechanical Lung — A Flight Into The Respirator" />
+    <meta
+      name="twitter:description"
+      content="A scroll-driven 3D descent through a mechanical lung. Sound is colour, colour is a radio wave."
+    />
+    <meta name="twitter:image" content="/og.jpg" />
+    <meta name="twitter:image:alt" content="Mechanical respirator lung with cyan left lobe, magenta right lobe and radio-wave rings on black" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "/#website",
+            "name": "The Mechanical Lung",
+            "url": "/",
+            "inLanguage": "en",
+            "description": "A scroll-driven WebGL descent through a mechanical respirator: 2,100 pistons, sound as colour, colour as radio waves."
+          },
+          {
+            "@type": "WebPage",
+            "@id": "/#webpage",
+            "name": "The Mechanical Lung — A Flight Into The Respirator",
+            "url": "/",
+            "inLanguage": "en",
+            "isPartOf": { "@id": "/#website" },
+            "description": "A scroll-driven 3D descent through a mechanical lung. Sound is colour, colour is a radio wave.",
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "/og.jpg",
+              "width": 1280,
+              "height": 720,
+              "caption": "Mechanical respirator lung with cyan and magenta lobes and radio-wave rings"
+            }
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <!-- Fonts load without blocking first paint; the noscript fallback keeps them available without JS. -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main
+        style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:2rem;text-align:center;background:#000;color:#fff;font-family:ui-monospace,Menlo,monospace"
+      >
+        <h1 style="font-family:Impact,'Arial Narrow',sans-serif;font-size:clamp(2.5rem,9vw,6rem);line-height:.9;margin:0">
+          The Mechanical Lung
+        </h1>
+        <p style="max-width:36rem;line-height:1.7;letter-spacing:.08em;font-size:.8rem;color:rgba(255,255,255,.75)">
+          A scroll-driven flight into the respirator. Sound is colour, colour is a radio wave. Four transmissions:
+          enter the airway, the carina forks into two channels, 2,100 pistons compress the signal, and the exhale
+          falls through the base into the open spectrum.
+        </p>
+        <p style="letter-spacing:.2em;font-size:.7rem;color:#e87aa2">
+          JavaScript and WebGL2 are required to take the flight.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

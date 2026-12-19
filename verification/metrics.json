@@ -1,0 +1,60 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "browser": "HeadlessChrome/160.0.8195.19",
+  "generatedAt": "2026-12-19T22:57:45.273Z",
+  "viewports": [
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "fps": 0.9,
+      "lcpMs": 392024,
+      "cls": 0.2993,
+      "clsSources": [
+        {
+          "value": 0.299,
+          "start": 44603,
+          "sources": [
+            {
+              "node": "DIV.hero-pos absolute will-change-transform is-ready",
+              "prev": {},
+              "cur": {}
+            },
+            {
+              "node": "BUTTON.hud-btn pointer-events-auto group flex min-h-11 items-center",
+              "prev": {},
+              "cur": {}
+            },
+            {
+              "node": "DIV.cue-pos absolute left-1/2 flex -translate-x-1/2 flex-col ite",
+              "prev": {},
+              "cur": {}
+            }
+          ]
+        },
+        {
+          "value": 0.0003,
+          "start": 8012,
+          "sources": [
+            {
+              "node": "DIV.font-display text-[22vw] md:text-[12vw] leading-none tabular",
+              "prev": {},
+              "cur": {}
+            }
+          ]
+        }
+      ],
+      "overflowPx": [
+        0,
+        0,
+        0
+      ],
+      "errors": []
+    }
+  ],
+  "reducedMotion": {
+    "glowDisplay": "none",
+    "heroTransform": "matrix(1, 0, 0, 1, 0, 0)",
+    "errors": []
+  }
+}
