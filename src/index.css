@@ -188,6 +188,13 @@ button:focus-visible {
   animation: rise 1.2s cubic-bezier(0.2, 0.9, 0.1, 1) forwards;
   animation-delay: var(--d);
 }
+/* Placed after the base rule on purpose: at equal specificity the later
+   declaration wins, so this is what actually shows the title unshifted. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-title .line > span {
+    transform: none;
+  }
+}
 @keyframes rise {
   to {
     transform: translateY(0);

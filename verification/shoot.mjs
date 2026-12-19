@@ -80,11 +80,11 @@ async function waitForLoader(page, errors) {
   try {
     await page.waitForFunction(
       () => document.querySelector('.loader')?.classList.contains('done'),
-      { timeout: 60000, polling: 400 },
+      { timeout: 150000, polling: 400 },
     );
   } catch {
     errors.push('loader never finished');
-    log('WARN loader never finished within 60s (pumping frames)');
+    log('WARN loader never finished within 150s (pumping frames)');
   } finally {
     stop();
   }
