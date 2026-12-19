@@ -1,12 +1,27 @@
 name: verify-shots
 
-# Manual only. Runs the real production build in headless Chromium (WebGL via
-# SwiftShader), captures phone/tablet/desktop frames at several scroll depths
-# plus console/overflow/perf telemetry, and commits the evidence back to the
-# branch it was dispatched from (verification/shots/, verification/metrics.json).
+# Runs the real production build in headless Chromium (WebGL via SwiftShader),
+# captures phone/tablet/desktop frames at several scroll depths plus
+# console/overflow/perf telemetry, and commits the evidence back to this
+# branch (verification/shots/, verification/metrics.json).
+#
+# Push-triggered (path-filtered) rather than workflow_dispatch: GitHub only
+# allows dispatching workflows that exist on the default branch, and this
+# harness deliberately lives on the feature branch. Evidence commits touch
+# only verification/shots + metrics.json, which are not in the trigger paths,
+# so runs cannot loop; token pushes do not retrigger workflows either way.
 
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/1dcef814-lungs]
+    paths:
+      - '.github/workflows/verify-shots.yml'
+      - 'verification/shoot.mjs'
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
 
 permissions:
   contents: write
