@@ -116,8 +116,9 @@ export class Experience {
     this.scene.add(group);
 
     /* ---------------- tunnels ---------------- */
-    const mainTube = buildRibbedTube(tubePts, radMain, openMain, 1.6, 40, 0.1);
-    const leftTube = buildRibbedTube(leftPts, radLeft, openLeft, 1.6, 40, 0.1);
+    // Finer radial tessellation keeps the cylindrical airway round in close-up without changing its silhouette.
+    const mainTube = buildRibbedTube(tubePts, radMain, openMain, 1.6, 64, 0.1);
+    const leftTube = buildRibbedTube(leftPts, radLeft, openLeft, 1.6, 64, 0.1);
     const branches: THREE.BufferGeometry[] = [];
     const spawn = (pts: THREE.Vector3[], rad: number[], from: number) => {
       for (let i = 0; i < pts.length - 30; i += 28) {
@@ -354,10 +355,11 @@ export class Experience {
 
     // smooth scroll
     const prev = this.smoothed;
-    this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 3.2));
+    this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 4.6));
     const t = clamp(this.smoothed, 0, 1) * 0.9999;
     const speed = Math.abs(this.smoothed - prev) / Math.max(dt, 1e-3);
-    bus.speed += (speed - bus.speed) * 0.1;
+    const response = 1 - Math.exp(-dt * 6);
+    bus.speed += (speed - bus.speed) * response;
     bus.progress = this.smoothed;
 
     // breath + audio
@@ -367,7 +369,7 @@ export class Experience {
     U.uBreath.value = breath;
     this.sound.setProgress(t);
     const lv = this.sound.on ? this.sound.level() : 0.1 + 0.2 * breath * breath + 0.12 * Math.max(0, Math.sin(time * 7.3) * Math.sin(time * 2.1));
-    U.uAudio.value += (lv - U.uAudio.value) * 0.12;
+    U.uAudio.value += (lv - U.uAudio.value) * (1 - Math.exp(-dt * 7.5));
     bus.level = U.uAudio.value;
     bus.breath = breath;
     for (let i = 0; i < 32; i++) {
@@ -397,7 +399,7 @@ export class Experience {
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
     const wantFov = baseFov + clamp(bus.speed * 38, 0, 16);
-    this.fov += (wantFov - this.fov) * 0.08;
+    this.fov += (wantFov - this.fov) * (1 - Math.exp(-dt * 4.8));
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();

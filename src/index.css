@@ -19,9 +19,33 @@ html::-webkit-scrollbar {
 }
 body {
   margin: 0;
+  min-width: 320px;
   background: #000;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Keep fixed HUD content clear of display cutouts without disabling zoom. */
+#root > div > .pointer-events-none.fixed {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cy);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hero-title .line > span { transform: none; }
 }
 
 .mono {

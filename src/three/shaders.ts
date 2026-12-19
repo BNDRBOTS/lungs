@@ -50,11 +50,15 @@ void main(){
   float ribD = min(f, 1.-f);              // 0 on rib crest
   // windows (cage) -----------------------------------------------------
   if (vOpen > 0.001) {
-    float ca = floor(vUv.x * 14.);
+    // Finer circumferential divisions reduce the chunky cage silhouette at close range.
+    float ca = floor(vUv.x * 20.);
     float cs = floor(vUv.y / vRib);
-    float fa = fract(vUv.x * 14.);
-    bool strut = ribD < 0.15 || fa < 0.07 || fa > 0.93;
-    if (!strut && hash21(vec2(ca, cs)) < vOpen) discard;
+    float fa = fract(vUv.x * 20.);
+    float edge = max(fwidth(fa), fwidth(ribD));
+    float longitudinal = 1.0 - smoothstep(0.045 - edge, 0.045 + edge, min(fa, 1.0 - fa));
+    float circumferential = 1.0 - smoothstep(0.145 - edge, 0.145 + edge, ribD);
+    float strut = max(longitudinal, circumferential);
+    if (strut < 0.5 && hash21(vec2(ca, cs)) < vOpen) discard;
   }
   vec3 N = normalize(vN);
   vec3 V = normalize(uCam - vW);

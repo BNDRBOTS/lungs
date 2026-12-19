@@ -167,7 +167,7 @@ export default function App() {
 
   return (
     <div className="relative bg-black text-white">
-      <canvas ref={canvasRef} className="fixed inset-0 h-full w-full" />
+      <canvas ref={canvasRef} className="fixed inset-0 h-full w-full" aria-hidden="true" />
 
       {/* scroll runway */}
       <div style={{ height: '1150vh' }} aria-hidden />
@@ -182,7 +182,9 @@ export default function App() {
           </div>
           <button
             onClick={toggleSound}
-            className="pointer-events-auto group flex items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm transition hover:border-cyan-300 hover:text-cyan-200"
+            type="button"
+            aria-pressed={sound}
+            className="pointer-events-auto group flex min-h-11 items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm transition hover:border-cyan-300 hover:text-cyan-200"
           >
             <span className="flex h-3 items-end gap-[2px]">
               {[0, 1, 2, 3].map((i) => (
