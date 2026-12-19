@@ -332,12 +332,12 @@ export function makeEnv(renderer: THREE.WebGLRenderer) {
     m.lookAt(0, 0, 0);
     s.add(m);
   };
-  panel(10, 22, 0x63c2cf, 5, [-12, 3, 5]);
-  panel(10, 22, 0xdd688f, 5, [12, -1, 4]);
-  panel(18, 1.2, 0xffffff, 2.6, [0, 12, -2]);
-  panel(6, 14, 0x63c2cf, 2.2, [6, 4, -12]);
-  panel(6, 14, 0xdd688f, 2.2, [-8, -2, -12]);
-  panel(20, 3, 0xdd688f, 1.2, [0, -12, 4]);
+  panel(10, 22, 0x63c2cf, 2.4, [-12, 3, 5]);
+  panel(10, 22, 0xdd688f, 2.4, [12, -1, 4]);
+  panel(18, 1.2, 0xffffff, 1.5, [0, 12, -2]);
+  panel(6, 14, 0x63c2cf, 1.4, [6, 4, -12]);
+  panel(6, 14, 0xdd688f, 1.4, [-8, -2, -12]);
+  panel(20, 3, 0xdd688f, 0.9, [0, -12, 4]);
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(s, 0.02).texture;
   pm.dispose();
@@ -353,12 +353,12 @@ export interface Excl {
 }
 
 const PALETTE: [number, number, number, number][] = [
-  [0.1, 0.11, 0.13, 3],
-  [0.32, 0.14, 0.06, 3],
-  [0.42, 0.3, 0.12, 1],
-  [0.035, 0.035, 0.045, 3],
-  [0.3, 0.3, 0.32, 1.5],
-  [0.2, 0.12, 0.09, 2],
+  [0.09, 0.095, 0.11, 3],
+  [0.16, 0.17, 0.185, 2],
+  [0.24, 0.25, 0.27, 1.5],
+  [0.05, 0.05, 0.06, 3],
+  [0.3, 0.31, 0.33, 1],
+  [0.13, 0.14, 0.16, 2],
 ];
 function pickColor(rnd: () => number, out: THREE.Color) {
   const tot = PALETTE.reduce((a, p) => a + p[3], 0);
@@ -413,7 +413,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   };
 
   const mat = (rough: number, metal: number) =>
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: grunge, roughnessMap: grunge, roughness: rough, metalness: metal, envMap: env, envMapIntensity: 1.05 });
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: grunge, roughnessMap: grunge, roughness: rough, metalness: metal, envMap: env, envMapIntensity: 0.55 });
 
   /* ---- piston-like parts --------------------------------------------- */
   type Piston = { c: THREE.Vector3; d: THREE.Vector3; L: number; r: number };
@@ -456,10 +456,10 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   const N = pistons.length;
 
   const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1);
-  const barrels = new THREE.InstancedMesh(cyl, mat(0.55, 0.85), N);
-  const capsM = new THREE.InstancedMesh(cyl, mat(0.6, 0.8), N * 2);
+  const barrels = new THREE.InstancedMesh(cyl, mat(0.72, 0.65), N);
+  const capsM = new THREE.InstancedMesh(cyl, mat(0.75, 0.6), N * 2);
   const rodG = new THREE.CylinderGeometry(0.5, 0.5, 1, 16, 1);
-  const rods = new THREE.InstancedMesh(rodG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1.35, map: grunge }), N);
+  const rods = new THREE.InstancedMesh(rodG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.85, envMap: env, envMapIntensity: 0.7, map: grunge }), N);
   const speed = new Float32Array(N);
   const phase = new Float32Array(N);
   const amp = new Float32Array(N);
@@ -513,7 +513,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   /* ---- gears ---------------------------------------------------------- */
   const gearG = gearGeometry(16);
   const GN = 460;
-  const gears = new THREE.InstancedMesh(gearG, mat(0.5, 0.9), GN);
+  const gears = new THREE.InstancedMesh(gearG, mat(0.7, 0.65), GN);
   const gs = new Float32Array(GN);
   const gp = new Float32Array(GN);
   const ga = new Float32Array(GN);
@@ -555,7 +555,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
 
   /* ---- junction blocks + LEDs ----------------------------------------- */
   const BN = 520;
-  const boxes = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.09), mat(0.7, 0.7), BN);
+  const boxes = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.09), mat(0.82, 0.55), BN);
   let bi = 0;
   const LN = 700;
   const leds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), LN);
@@ -577,14 +577,14 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     pickColor(rnd, col);
     boxes.setColorAt(bi, col);
     bi++;
-    if (rnd() < 0.7 && li < LN) {
+    if (rnd() < 0.45 && li < LN) {
       const cy = rnd() > 0.5;
       const lp = new THREE.Vector3((rnd() - 0.5) * sx * 0.8, (rnd() - 0.5) * sy * 0.8, sz * 0.5 + 0.02).applyMatrix4(dummy.matrix);
       dummy.position.copy(lp);
       dummy.scale.set(0.14 + rnd() * 0.16, 0.14 + rnd() * 0.16, 0.06);
       dummy.updateMatrix();
       leds.setMatrixAt(li, dummy.matrix);
-      leds.setColorAt(li, cy ? col.setRGB(0.25, 2.4, 2.9) : col.setRGB(2.9, 0.65, 2.1));
+      leds.setColorAt(li, cy ? col.setRGB(0.3, 1.15, 1.35) : col.setRGB(1.35, 0.5, 0.95));
       li++;
     }
   }
@@ -632,7 +632,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     } else rubber.push(g);
   }
   if (rubber.length) {
-    const m = new THREE.Mesh(mergeGeometries(rubber)!, new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.3, metalness: 0.4, envMap: env, envMapIntensity: 1.25 }));
+    const m = new THREE.Mesh(mergeGeometries(rubber)!, new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.8, metalness: 0.15, envMap: env, envMapIntensity: 0.45 }));
     m.frustumCulled = false;
     group.add(m);
   }
@@ -651,7 +651,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     const pts = lobe.poly.map((p) => new THREE.Vector3(p.x, p.y, -9.05));
     const rim = new THREE.LineLoop(
       new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: lobe.side === 1 ? new THREE.Color(2.4, 0.5, 1.7) : new THREE.Color(0.3, 2.0, 2.5), toneMapped: false }),
+      new THREE.LineBasicMaterial({ color: lobe.side === 1 ? new THREE.Color(1.5, 0.35, 1.05) : new THREE.Color(0.2, 1.25, 1.55), toneMapped: false }),
     );
     group.add(rim);
   });

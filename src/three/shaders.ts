@@ -40,9 +40,9 @@ vec3 lamp(vec3 lp, vec3 lc, vec3 N, vec3 V, vec3 alb, float rough){
   vec3 L = lp - vW; float d2 = dot(L,L); L = normalize(L);
   float diff = max(dot(N,L),0.);
   vec3 H = normalize(L+V);
-  float spec = pow(max(dot(N,H),0.), mix(90.,12.,rough)) * (1.-rough*.6);
+  float spec = pow(max(dot(N,H),0.), mix(38.,10.,rough)) * (1.-rough*.6);
   float att = 1./(1.+d2*0.02);
-  return lc * (alb*diff*3.55 + spec*2.2) * att;
+  return lc * (alb*diff*2.6 + spec*0.85) * att;
 }
 
 void main(){
@@ -66,14 +66,14 @@ void main(){
 
   float n  = fbm(vW*0.55);
   float n2 = fbm(vW*3.1 + 7.);
-  float rust = smoothstep(.42,.78,n + (n2-.5)*.35);
-  vec3 alb = mix(vec3(.055,.06,.07), vec3(.36,.15,.05), rust) * (.55 + .9*n2);
+  float wear = smoothstep(.42,.78,n + (n2-.5)*.35);
+  vec3 alb = mix(vec3(.05,.055,.065), vec3(.175,.185,.205), wear) * (.6 + .8*n2);
   alb = mix(alb, vec3(.012), smoothstep(.5,0.,ribD)*.35);          // grease in the grooves
-  float rough = mix(.35, .95, rust);
+  float rough = mix(.58, .92, wear);
   // micro pitting: fine surface detail that holds up in close flight without new geometry
   float pit = vnoise(vW*14.);
   alb *= .82 + .36*pit;
-  rough = clamp(rough + (pit-.5)*.35, .15, 1.);
+  rough = clamp(rough + (pit-.5)*.35, .45, 1.);
 
   vec3 col = alb * 0.045;
   vec3 lc = uCam - uRight*2.4 + uUp*.5;
@@ -91,7 +91,7 @@ void main(){
     float wstrip = smoothstep(.09, .05, sf);
     vec3 sc = sh > .87 ? CY : MG;
     float p = pow(.5 + .5*sin(vUv.y*(.35+sh*.4) - uTime*(1.6+sh*5.) + sh*40.), 9.);
-    col += sc * wstrip * (.22 + 3.2*p*(.7+uAudio*2.));
+    col += sc * wstrip * (.16 + 1.9*p*(.7+uAudio*2.));
   }
   // radio-wave rings travelling the bore
   float band = pow(.5 + .5*sin(vUv.y*.21 - uTime*1.7), 30.);
@@ -119,7 +119,7 @@ varying vec3 vC; varying float vL; varying float vS; varying vec2 vUv; varying v
 void main(){
   float p = pow(.5 + .5*sin(vUv.x*vL*.9 - uTime*(2.+vS*4.) + vS*60.), 10.);
   float core = .4 + .6*pow(max(dot(normalize(vN), normalize(uCam - vW)),0.), 1.5);
-  vec3 col = vC * (.35*core + 4.2*p*(.7+uAudio*2.));
+  vec3 col = vC * (.35*core + 2.4*p*(.7+uAudio*2.));
   col *= exp(-distance(uCam,vW)*.006);
   gl_FragColor = vec4(col, 1.);
 }`;
@@ -187,7 +187,7 @@ void main(){
   vec3 c = mix(CY, MG, smoothstep(-70., 70., vX + sin(vW.z*.03)*35.));
   float d = distance(uCam, vW);
   float b = (.35 + clamp(vH,0.,40.)*.07) * exp(-d*.0085) * uVis;
-  gl_FragColor = vec4(c * b * 2.4, 1.);
+  gl_FragColor = vec4(c * b * 1.7, 1.);
 }`;
 export const terrainFillFrag = /* glsl */ `
 void main(){ gl_FragColor = vec4(0.,0.,0.,1.); }`;
@@ -264,7 +264,7 @@ export const GradeShader = {
       col = pow(col, vec3(1.06));
       // saturation push (kept restrained: the palette carries the mood, not the grade)
       float l = dot(col, vec3(.299,.587,.114));
-      col = mix(vec3(l), col, 1.1);
+      col = mix(vec3(l), col, 1.0);
       // grain + speckle (poster dust), held subtle
       vec2 px = gl_FragCoord.xy;
       float g = h(px + fract(uTime)*91.7) - .5;
