@@ -1,15 +1,15 @@
 {
   "base": "http://127.0.0.1:4173",
   "browser": "HeadlessChrome/160.0.8195.19",
-  "generatedAt": "2026-12-19T20:25:12.502Z",
+  "generatedAt": "2026-12-19T20:39:18.217Z",
   "viewports": [
     {
       "name": "mobile",
       "width": 390,
       "height": 844,
-      "fps": 0.5,
-      "lcpMs": 68680,
-      "cls": 0.2994,
+      "fps": 0.6,
+      "lcpMs": 44020,
+      "cls": 0.299,
       "overflowPx": [
         0,
         0
