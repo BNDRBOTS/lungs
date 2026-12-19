@@ -15,3 +15,18 @@
 [16.9s] fps=4
 [169.6s] shot verification/shots/mobile-surface.jpg overflow=0px
 [560.3s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] SHOTS_ONLY=desktop,mobile -> mobile, desktop
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[13.7s] fps=3
+[53.2s] shot verification/shots/mobile-surface.jpg overflow=0px
+[93.6s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[204.5s] viewport desktop 1440x900
+[260.4s] goto
+[260.5s] loaded, waiting for loader
+[316.8s] fps=0
+[429.9s] shot verification/shots/desktop-surface.jpg overflow=0px
+[511.3s] shot verification/shots/desktop-inhale.jpg overflow=0px

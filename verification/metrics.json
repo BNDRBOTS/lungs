@@ -1,15 +1,20 @@
 {
   "base": "http://127.0.0.1:4173",
   "browser": "HeadlessChrome/160.0.8195.19",
-  "generatedAt": "2026-12-19T18:44:45.805Z",
+  "generatedAt": "2026-12-19T19:11:16.719Z",
   "viewports": [
     {
       "name": "mobile",
       "width": 390,
       "height": 844,
-      "errors": [
-        "harness: Page.captureScreenshot timed out. Increase the 'protocolTimeout' setting in launch/connect calls for a higher timeout if needed."
-      ]
+      "fps": 3,
+      "lcpMs": 57852,
+      "cls": 0.0004,
+      "overflowPx": [
+        0,
+        0
+      ],
+      "errors": []
     }
   ]
 }
