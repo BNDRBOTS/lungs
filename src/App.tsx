@@ -117,6 +117,12 @@ export default function App() {
     let raf = 0;
     let cancelled = false;
     const t0 = performance.now();
+    // Reveal only after webfonts land: a late Anton swap reflows the hero block
+    // and registers as layout shift (measured CLS 0.30 in the capture harness
+    // when the swap beat the loader). Failsafe at 6s so a hung font load can
+    // never trap the loader.
+    let fontsReady = !document.fonts;
+    document.fonts?.ready.then(() => { fontsReady = true; }).catch(() => { fontsReady = true; });
     const boot = window.setTimeout(() => {
       try {
         exp = new Experience(canvasRef.current!, busRef.current, sound);
@@ -140,7 +146,7 @@ export default function App() {
         progressStepRef.current = 100;
         setCount(100);
       }
-      if (ready && el > 2300) setLoaded(true);
+      if (ready && (fontsReady || el > 6000) && el > 2300) setLoaded(true);
       else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
