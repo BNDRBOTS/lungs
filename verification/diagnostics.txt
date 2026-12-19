@@ -1,4 +1,4 @@
-date: 2026-12-19T20:04:24Z
+date: 2026-12-19T20:13:31Z
 chrome_path: /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
 install log tail:
 chrome-headless-shell@160.0.8195.19 /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
