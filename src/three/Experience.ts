@@ -187,7 +187,7 @@ export class Experience {
 
     /* ---------------- paint splashes behind the silhouettes ---------------- */
     const splat = (c: [number, number, number], p: [number, number, number], size: number, seed: number, rot: number) => {
-      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3, rotation: rot });
+      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.26, rotation: rot });
       const s = new THREE.Sprite(m);
       this.splats.push(m);
       s.position.set(p[0], p[1], -10.5);
@@ -212,7 +212,7 @@ export class Experience {
         uniforms: { uTime: U.uTime, uAudio: U.uAudio, uBreath: U.uBreath, uAlpha: { value: alpha }, uSize: { value: size }, uDensity: { value: density } },
       });
     const bdMat = ringMat(130, 0.19, 0.1);
-    const flMat = ringMat(260, 0.12, 0.22);
+    const flMat = ringMat(260, 0.12, 0.13);
     this.backdropU = bdMat.uniforms.uAlpha;
     this.floorU = flMat.uniforms.uAlpha;
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), bdMat);
@@ -294,7 +294,7 @@ export class Experience {
     this.scene.add(pts);
 
     /* ---------------- dripping streaks ---------------- */
-    const DN = 190;
+    const DN = 120;
     const dpos = new Float32Array(DN * 6);
     const dT = new Float32Array(DN * 2);
     const dLen = new Float32Array(DN * 2);
@@ -304,7 +304,7 @@ export class Experience {
       const right = rnd() > 0.45;
       const x = right ? 7 + rnd() * 14 : -20 + rnd() * 13;
       const z = (rnd() - 0.5) * 12;
-      const len = 6 + Math.pow(rnd(), 1.6) * 34;
+      const len = 5 + Math.pow(rnd(), 1.6) * 22;
       const sd = rnd();
       const c = right ? [1.3, 0.4, 1.0] : [0.25, 1.1, 1.35];
       for (let k = 0; k < 2; k++) {
@@ -468,13 +468,13 @@ export class Experience {
     this.statics.forEach((s, i) => (s.l.intensity = s.base * (0.8 + breath * 0.5 + U.uAudio.value * 0.6 + 0.06 * Math.sin(time * 3 + i))));
     const end = smooth(0.9, 1, t);
     this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
-    this.floorU.value = 0.22 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
+    this.floorU.value = 0.13 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
     const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
-    this.splats.forEach((m) => (m.opacity = 0.3 * sv));
+    this.splats.forEach((m) => (m.opacity = 0.26 * sv));
     this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);
 
     // post
-    this.bloom.strength = 0.45 + U.uAudio.value * 0.35 + breath * 0.08;
+    this.bloom.strength = 0.38 + U.uAudio.value * 0.3 + breath * 0.06;
     this.grade.uniforms.uTime.value = this.reducedMotion ? 0 : time;
     this.grade.uniforms.uAber.value = this.reducedMotion ? 0.004 : 0.004 + clamp(bus.speed * 0.1, 0, 0.008) + U.uAudio.value * 0.005;
     this.composer.render();

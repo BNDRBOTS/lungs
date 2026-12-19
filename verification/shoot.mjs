@@ -32,9 +32,11 @@ const DEPTHS = [
   { label: 'compression', at: 0.6175 },
   { label: 'finale', at: 0.97 },
 ];
+// CSS-pixel captures (dsf 1): at dsf 2 the software renderer needs minutes per
+// frame and captures time out; layout/overflow evidence is identical at dsf 1.
 const VIEWPORTS = [
-  { name: 'mobile', width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-  { name: 'tablet', width: 768, height: 1024, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'mobile', width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
+  { name: 'tablet', width: 768, height: 1024, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
   { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1 },
 ];
 
@@ -47,6 +49,9 @@ log(`launching ${executablePath}`);
 const browser = await puppeteer.launch({
   executablePath,
   headless: true,
+  // SwiftShader frame renders can take minutes on first capture; the default
+  // 180s protocol timeout kills them. Give captures room.
+  protocolTimeout: 600000,
   args: [
     '--no-sandbox', '--disable-dev-shm-usage',
     '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
@@ -66,7 +71,7 @@ function startPump(page) {
     busy = true;
     try { await page.screenshot({ clip: { x: 0, y: 0, width: 16, height: 16 } }); } catch { /* page gone */ }
     busy = false;
-  }, 350);
+  }, 800);
   return () => clearInterval(id);
 }
 
@@ -145,13 +150,19 @@ for (const vp of VIEWPORTS) {
         window.scrollTo({ top: frac * max, behavior: 'instant' });
       }, d.at);
       const stop = startPump(page);
-      await sleep(1700);
+      await sleep(1500);
       stop();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => -1);
       overflowPx.push(overflow);
       const file = `${OUT}/${vp.name}-${d.label}.jpg`;
-      await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
-      log(`shot ${file} overflow=${overflow}px`);
+      try {
+        await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
+        log(`shot ${file} overflow=${overflow}px`);
+      } catch (e) {
+        log(`shot FAILED ${file}: ${e.message}`);
+        errors.push(`screenshot ${d.label}: ${e.message}`);
+        failures++;
+      }
       if (overflow > 1) failures++;
     }
     const perf = await page.evaluate(() => ({ lcp: Math.round(window.__lcp || 0), cls: Number((window.__clsValue || 0).toFixed(4)) })).catch(() => ({ lcp: -1, cls: -1 }));

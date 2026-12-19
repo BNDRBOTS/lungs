@@ -226,9 +226,9 @@ export default function App() {
       <div className="pointer-events-none fixed inset-0 z-10 select-none">
         {/* top bar */}
         <header className="hud-top absolute inset-x-0 top-0 flex items-start justify-between px-5 pt-5 md:px-9 md:pt-7 mono text-[10px] md:text-[11px] tracking-[0.22em] uppercase">
-          <div className="leading-relaxed">
-            <div className="text-white/90">The Mechanical Lung</div>
-            <div className="text-white/60">Transmission 01 / Respirator</div>
+          <div className="min-w-0 leading-relaxed">
+            <div className="whitespace-nowrap text-white/90">The Mechanical Lung</div>
+            <div className="whitespace-nowrap text-white/60">Transmission 01<span className="hidden min-[480px]:inline"> / Respirator</span></div>
           </div>
           <button
             onClick={toggleSound}
@@ -241,7 +241,7 @@ export default function App() {
                 <i key={i} className={`block h-3 w-[2px] origin-bottom bg-current ${sound ? 'bar' : ''}`} style={{ transform: sound ? undefined : 'scaleY(.25)', animationDelay: `${i * 0.13}s` }} />
               ))}
             </span>
-            Sound {sound ? 'On' : 'Off'}
+            <span className="whitespace-nowrap">Sound {sound ? 'On' : 'Off'}</span>
           </button>
         </header>
 
@@ -271,7 +271,7 @@ export default function App() {
               <span className="line"><span style={{ ['--d' as string]: '0.12s' }}>Mechanical</span></span>
               <span className="line"><span style={{ ['--d' as string]: '0.24s' }}>Lung</span></span>
             </h1>
-            <p className="mono mt-5 max-w-sm text-[10px] md:text-[11px] leading-relaxed tracking-[0.18em] uppercase text-white/70">
+            <p className="hero-sub mono mt-5 max-w-[78vw] text-[10px] leading-relaxed tracking-[0.18em] uppercase text-white/70 md:max-w-sm md:text-[11px]">
               A flight into the respirator. <span className="text-[#93d9e2]">Sound</span> is <span className="text-[#ec9db8]">colour</span>, colour is a radio wave.
             </p>
           </div>

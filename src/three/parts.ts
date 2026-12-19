@@ -413,7 +413,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   };
 
   const mat = (rough: number, metal: number) =>
-    new THREE.MeshStandardMaterial({ color: 0xffffff, map: grunge, roughnessMap: grunge, roughness: rough, metalness: metal, envMap: env, envMapIntensity: 1.4 });
+    new THREE.MeshStandardMaterial({ color: 0xffffff, map: grunge, roughnessMap: grunge, roughness: rough, metalness: metal, envMap: env, envMapIntensity: 1.05 });
 
   /* ---- piston-like parts --------------------------------------------- */
   type Piston = { c: THREE.Vector3; d: THREE.Vector3; L: number; r: number };
@@ -458,7 +458,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   const barrels = new THREE.InstancedMesh(cyl, mat(0.55, 0.85), N);
   const capsM = new THREE.InstancedMesh(cyl, mat(0.6, 0.8), N * 2);
   const rodG = new THREE.CylinderGeometry(0.5, 0.5, 1, 16, 1);
-  const rods = new THREE.InstancedMesh(rodG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1.8, map: grunge }), N);
+  const rods = new THREE.InstancedMesh(rodG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1.35, map: grunge }), N);
   const speed = new Float32Array(N);
   const phase = new Float32Array(N);
   const amp = new Float32Array(N);
@@ -631,7 +631,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     } else rubber.push(g);
   }
   if (rubber.length) {
-    const m = new THREE.Mesh(mergeGeometries(rubber)!, new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.3, metalness: 0.4, envMap: env, envMapIntensity: 1.6 }));
+    const m = new THREE.Mesh(mergeGeometries(rubber)!, new THREE.MeshStandardMaterial({ color: 0x060608, roughness: 0.3, metalness: 0.4, envMap: env, envMapIntensity: 1.25 }));
     m.frustumCulled = false;
     group.add(m);
   }
