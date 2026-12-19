@@ -22,8 +22,6 @@ const CHAPTERS: Chapter[] = [
   { from: 0.72, to: 0.84, no: 'IV', kicker: 'Exhale', title: ['FALL THROUGH', 'THE BASE'], body: 'Oil, rust and signal drip from the floor of the lung into the open spectrum below.', side: 'right', accent: 'mg' },
 ];
 
-const MARQUEE = Array.from({ length: 60 }, (_, i) => `${(433.92 + i * 0.013).toFixed(3)}MHz·${((i * 2654435761) >>> 0).toString(16).slice(0, 6).toUpperCase()}·CH${String(i % 24).padStart(2, '0')}·`).join(' ');
-
 /** Scroll positions (0..1) for the surface, each chapter midpoint, and the finale. */
 const NAV_TARGETS = [0, ...CHAPTERS.map((c) => (c.from + c.to) / 2), 1];
 const NAV_LABELS = ['Surface', 'I · Inhale', 'II · Carina', 'III · Compression', 'IV · Exhale', 'Finale'];
@@ -38,7 +36,6 @@ function scrollToProgress(p: number) {
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const specRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef<LungSound>(new LungSound());
   const busRef = useRef<Bus>({ target: 0, progress: 0, level: 0, breath: 0, speed: 0, ready: false, bins: new Array(32).fill(0), px: 0, py: 0, tx: 0, ty: 0 });
@@ -47,8 +44,6 @@ export default function App() {
   const finaleRef = useRef<HTMLElement>(null);
   const finaleBtnRef = useRef<HTMLButtonElement>(null);
   const railRef = useRef<HTMLElement>(null);
-  const readoutsRef = useRef<(HTMLElement | null)[]>([]);
-  const readoutCache = useRef<string[]>([]);
   const cueRef = useRef<HTMLDivElement>(null);
 
   const [loaded, setLoaded] = useState(false);
@@ -158,14 +153,6 @@ export default function App() {
   /* HUD loop: direct DOM writes, no React renders */
   useEffect(() => {
     let raf = 0;
-    const spectrum = specRef.current?.getContext('2d') ?? null;
-    // Match the spectrum backing store to display density instead of upscaling a 192px bitmap on retina.
-    const specCanvas = specRef.current;
-    if (specCanvas) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      specCanvas.width = Math.round(192 * dpr);
-      specCanvas.height = Math.round(44 * dpr);
-    }
     const loop = () => {
       if (document.hidden) {
         raf = requestAnimationFrame(loop);
@@ -203,40 +190,6 @@ export default function App() {
         finaleRef.current.style.transform = `translate3d(0, ${(1 - o) * 40}px, 0)`;
       }
       if (railRef.current) railRef.current.style.setProperty('--p', String(p));
-      const f = 433.92 + bus.level * 2.4 + p * 12;
-      const readoutValues = [
-        `${(p * 412).toFixed(1).padStart(6, '0')} m`,
-        `${f.toFixed(3)} MHz`,
-        `${(101.3 + bus.breath * 4.8).toFixed(1)} kPa`,
-        `${(bus.speed * 140).toFixed(0).padStart(3, '0')} L/s`,
-      ];
-      readoutValues.forEach((value, i) => {
-        const output = readoutsRef.current[i];
-        if (output && readoutCache.current[i] !== value) {
-          output.textContent = value;
-          readoutCache.current[i] = value;
-        }
-      });
-
-      const cv = specRef.current;
-      if (cv && spectrum) {
-        const g = spectrum;
-        const W = cv.width;
-        const H = cv.height;
-        g.clearRect(0, 0, W, H);
-        const n = bus.bins.length;
-        const bw = W / n;
-        for (let i = 0; i < n; i++) {
-          const v = clamp(bus.bins[i]);
-          const h = Math.max(2, v * H * 0.95);
-          const mix = i / (n - 1);
-          g.fillStyle = `rgb(${Math.round(255 * mix)},${Math.round(230 - 200 * mix)},${Math.round(255 - 40 * mix)})`;
-          g.fillRect(i * bw + 1, H - h, bw - 2, h);
-          g.globalAlpha = 0.25;
-          g.fillRect(i * bw + 1, 0, bw - 2, h * 0.35);
-          g.globalAlpha = 1;
-        }
-      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -307,14 +260,6 @@ export default function App() {
           </div>
         </nav>
 
-        {/* microform columns */}
-        <div className="microform micro-l absolute bottom-24 top-24 hidden md:block" aria-hidden>
-          <div className="microform-inner">{MARQUEE + MARQUEE}</div>
-        </div>
-        <div className="microform micro-r absolute bottom-24 top-24 hidden md:block" aria-hidden style={{ ['--dir' as string]: 'reverse' }}>
-          <div className="microform-inner" style={{ animationDirection: 'reverse' }}>{MARQUEE + MARQUEE}</div>
-        </div>
-
         <main>
           {/* hero title */}
           <div ref={heroRef} className={`hero-pos absolute will-change-transform ${loaded ? 'is-ready' : ''}`}>
@@ -324,7 +269,7 @@ export default function App() {
               <span className="line"><span style={{ ['--d' as string]: '0.24s' }}>Lung</span></span>
             </h1>
             <p className="mono mt-5 max-w-sm text-[10px] md:text-[11px] leading-relaxed tracking-[0.18em] uppercase text-white/70">
-              A flight into the respirator. <span className="text-cyan-300">Sound</span> is <span className="text-fuchsia-400">colour</span>, colour is a radio wave.
+              A flight into the respirator. <span className="text-[#93d9e2]">Sound</span> is <span className="text-[#ec9db8]">colour</span>, colour is a radio wave.
             </p>
           </div>
           <div ref={cueRef} className="cue-pos absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 mono text-[10px] tracking-[0.3em] uppercase text-white/75">
@@ -346,7 +291,7 @@ export default function App() {
               )}
               style={{ opacity: 0, visibility: 'hidden' }}
             >
-              <div className={`mono flex items-center gap-3 text-[11px] tracking-[0.3em] uppercase ${c.accent === 'cy' ? 'text-cyan-300' : 'text-fuchsia-400'}`}>
+              <div className={`mono flex items-center gap-3 text-[11px] tracking-[0.3em] uppercase ${c.accent === 'cy' ? 'text-[#93d9e2]' : 'text-[#ec9db8]'}`}>
                 <span className="chap-rule inline-block h-px w-10 bg-current" aria-hidden="true" />
                 <span>{c.no}</span>
                 <span className="text-white/75">{c.kicker}</span>
@@ -385,16 +330,6 @@ export default function App() {
           </section>
         </main>
 
-        {/* readouts: decorative live telemetry, hidden from assistive tech to avoid chatter */}
-        <div className="telemetry-pos absolute flex flex-col items-end gap-3" aria-hidden="true">
-          <canvas ref={specRef} width={192} height={44} className="h-[44px] w-[192px] opacity-90" aria-hidden="true" />
-          <div className="readout mono text-[10px] tracking-[0.2em] uppercase">
-            {['DEPTH', 'FREQ', 'PRESS', 'FLOW'].map((label, i) => (
-              <div key={label}><span>{label}</span><b ref={(el) => { readoutsRef.current[i] = el; }}>—</b></div>
-            ))}
-          </div>
-        </div>
-
         {/* progress rail */}
         <nav ref={railRef} aria-label="Descent progress" className="rail absolute top-1/2 hidden -translate-y-1/2 md:block">
           <i className="rail-fill" aria-hidden="true" />
@@ -420,7 +355,7 @@ export default function App() {
       {/* loader */}
       <div className={`loader fixed inset-0 z-50 flex flex-col items-center justify-center bg-black ${loaded ? 'done' : ''}`}>
         {failed ? (
-          <p role="alert" className="mono px-6 text-center text-xs tracking-[0.2em] uppercase text-fuchsia-400">WebGL is required to breathe.</p>
+          <p role="alert" className="mono px-6 text-center text-xs tracking-[0.2em] uppercase text-[#ec9db8]">WebGL is required to breathe.</p>
         ) : (
           <div
             role="progressbar"
@@ -434,7 +369,7 @@ export default function App() {
               <span key={count} className="loader-count">{String(count).padStart(3, '0')}</span>
             </div>
             <div className="mono mt-4 text-[10px] tracking-[0.4em] uppercase text-white/70">Pressurising the respirator</div>
-            <div className="mt-5 h-px w-56 bg-white/15" aria-hidden="true"><div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500" style={{ width: `${count}%` }} /></div>
+            <div className="mt-5 h-px w-56 bg-white/15" aria-hidden="true"><div className="h-full bg-gradient-to-r from-[#8fd0d8] to-[#e87aa2]" style={{ width: `${count}%` }} /></div>
           </div>
         )}
       </div>

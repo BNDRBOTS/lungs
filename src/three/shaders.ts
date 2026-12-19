@@ -10,8 +10,8 @@ float vnoise(vec3 x){
 float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p*=2.03; a*=.5; } return s; }
 `;
 
-const CYAN = 'vec3(0.0, 0.9, 1.0)';
-const MAG = 'vec3(1.0, 0.1, 0.72)';
+const CYAN = 'vec3(0.32, 0.84, 0.9)';
+const MAG = 'vec3(0.94, 0.38, 0.63)';
 
 /* ------------------------------------------------------------------ */
 /* The ribbed bronchial tunnel: lit by two coloured head-lamps         */
@@ -50,13 +50,13 @@ void main(){
   float ribD = min(f, 1.-f);              // 0 on rib crest
   // windows (cage) -----------------------------------------------------
   if (vOpen > 0.001) {
-    // Finer circumferential divisions reduce the chunky cage silhouette at close range.
-    float ca = floor(vUv.x * 20.);
+    // Fine divisions with softened edges: the cage reads as woven mesh, not punched squares.
+    float ca = floor(vUv.x * 40.);
     float cs = floor(vUv.y / vRib);
-    float fa = fract(vUv.x * 20.);
+    float fa = fract(vUv.x * 40.);
     float edge = max(fwidth(fa), fwidth(ribD));
-    float longitudinal = 1.0 - smoothstep(0.045 - edge, 0.045 + edge, min(fa, 1.0 - fa));
-    float circumferential = 1.0 - smoothstep(0.145 - edge, 0.145 + edge, ribD);
+    float longitudinal = 1.0 - smoothstep(0.07 - edge, 0.07 + edge, min(fa, 1.0 - fa));
+    float circumferential = 1.0 - smoothstep(0.17 - edge, 0.17 + edge, ribD);
     float strut = max(longitudinal, circumferential);
     if (strut < 0.5 && hash21(vec2(ca, cs)) < vOpen) discard;
   }
@@ -70,6 +70,10 @@ void main(){
   vec3 alb = mix(vec3(.055,.06,.07), vec3(.36,.15,.05), rust) * (.55 + .9*n2);
   alb = mix(alb, vec3(.012), smoothstep(.5,0.,ribD)*.35);          // grease in the grooves
   float rough = mix(.35, .95, rust);
+  // micro pitting: fine surface detail that holds up in close flight without new geometry
+  float pit = vnoise(vW*14.);
+  alb *= .82 + .36*pit;
+  rough = clamp(rough + (pit-.5)*.35, .15, 1.);
 
   vec3 col = alb * 0.02;
   vec3 lc = uCam - uRight*2.4 + uUp*.5;
@@ -136,9 +140,9 @@ void main(){
   float r = length(vP);
   float a = atan(vP.y, vP.x);
   float rr = r * uDensity - uTime*.45;
-  float line = smoothstep(.07, .0, abs(fract(rr) - .5) - .43);
+  float line = smoothstep(.1, .0, abs(fract(rr) - .5) - .42);
   float seg = step(.35, fract(a*9.55 + floor(rr)*.37 + sin(floor(rr))*3.));
-  float broad = smoothstep(.07, .0, abs(fract(r*uDensity*.25 - uTime*.2 - uBreath*.15) - .5) - .47);
+  float broad = smoothstep(.1, .0, abs(fract(r*uDensity*.25 - uTime*.2 - uBreath*.15) - .5) - .46);
   float fade = smoothstep(uSize, uSize*.15, r) * smoothstep(3., 14., r);
   vec3 c = mix(CY, MG, smoothstep(-.5,.5, cos(a*1.0 + 0.4)));
   float v = (line*seg*.55 + broad*.9) * fade * uAlpha * (.55+uAudio*1.6+uBreath*.4);
@@ -258,17 +262,17 @@ export const GradeShader = {
       vec3 s = col*col*(3.-2.*col);
       col = mix(col, s, .55);
       col = pow(col, vec3(1.06));
-      // saturation push
+      // saturation push (kept restrained: the palette carries the mood, not the grade)
       float l = dot(col, vec3(.299,.587,.114));
-      col = mix(vec3(l), col, 1.25);
-      // grain + speckle (poster dust)
+      col = mix(vec3(l), col, 1.1);
+      // grain + speckle (poster dust), held subtle
       vec2 px = gl_FragCoord.xy;
       float g = h(px + fract(uTime)*91.7) - .5;
-      col += g * .055 * (1.-l*.6);
+      col += g * .032 * (1.-l*.6);
       float sp = step(.99965, h(floor(px*.5) + floor(uTime*10.)*3.1));
-      col += sp * .28 * vec3(.9,.95,1.);
+      col += sp * .14 * vec3(.9,.95,1.);
       // scanline whisper
-      col *= .975 + .025*sin(px.y*3.14159);
+      col *= .985 + .015*sin(px.y*3.14159);
       col *= 1. - smoothstep(.12,.62,r)*.8;
       col += uFlash * vec3(.0,.04,.05);
       gl_FragColor = vec4(col, 1.);

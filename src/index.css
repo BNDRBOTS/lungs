@@ -6,8 +6,8 @@
 }
 
 :root {
-  --cy: #19e6ff;
-  --mg: #ff2bd1;
+  --cy: #7fd6de;
+  --mg: #e87aa2;
   /* Display-cutout insets. Absolutely positioned HUD layers must offset themselves:
      padding on their containing block does not move them (the containing block is the padding box). */
   --sat: env(safe-area-inset-top, 0px);
@@ -31,7 +31,7 @@ body {
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -webkit-overflow-scrolling: touch;
-  -webkit-tap-highlight-color: rgba(25, 230, 255, 0.18);
+  -webkit-tap-highlight-color: rgba(127, 214, 222, 0.16);
 }
 
 canvas {
@@ -57,10 +57,6 @@ button {
   contain-intrinsic-size: 1150dvh;
 }
 
-.readout, .microform {
-  contain: layout paint;
-}
-
 /* --- safe-area placement for fixed HUD layers ------------------------- */
 .hud-top {
   top: var(--sat);
@@ -82,16 +78,6 @@ button {
 }
 .finale-pos {
   bottom: calc(9vh + var(--sab));
-}
-.telemetry-pos {
-  right: calc(1.25rem + var(--sar));
-  bottom: calc(1.25rem + var(--sab));
-}
-.micro-l {
-  left: calc(0.5rem + var(--sal));
-}
-.micro-r {
-  right: calc(0.5rem + var(--sar));
 }
 .corner-t {
   top: calc(0.75rem + var(--sat));
@@ -119,16 +105,12 @@ button {
   .chap-pos-r {
     right: calc(4rem + var(--sar));
   }
-  .telemetry-pos {
-    right: calc(2.25rem + var(--sar));
-    bottom: calc(2rem + var(--sab));
-  }
 }
 
 button:focus-visible {
   outline: 2px solid var(--cy);
   outline-offset: 4px;
-  box-shadow: 0 0 0 6px rgba(25, 230, 255, 0.18);
+  box-shadow: 0 0 0 6px rgba(127, 214, 222, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -160,7 +142,7 @@ button:focus-visible {
   border-radius: 50%;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 50%, rgba(25, 230, 255, 0.09) 0%, rgba(255, 43, 209, 0.055) 42%, transparent 68%);
+    radial-gradient(circle at 50% 50%, rgba(127, 214, 222, 0.08) 0%, rgba(232, 122, 162, 0.05) 42%, transparent 68%);
   transform: translate3d(calc(var(--mx, 50vw) - 320px), calc(var(--my, 50vh) - 320px), 0);
   opacity: 0;
   transition: opacity 0.9s ease;
@@ -260,47 +242,6 @@ button:focus-visible {
   to { transform: scaleY(1); }
 }
 
-/* --- microform text columns -------------------------------------------- */
-.microform {
-  width: 10px;
-  overflow: hidden;
-  writing-mode: vertical-rl;
-  font-family: var(--font-mono);
-  font-size: 6.5px;
-  line-height: 10px;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.38);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
-}
-.microform-inner {
-  white-space: nowrap;
-  animation: crawl 160s linear infinite;
-}
-@keyframes crawl {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-
-/* --- readout ---------------------------------------------------------- */
-.readout > div {
-  display: flex;
-  gap: 14px;
-  justify-content: space-between;
-  min-width: 192px;
-  color: rgba(255, 255, 255, 0.7);
-  line-height: 1.7;
-}
-.readout b {
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.95);
-  font-variant-numeric: tabular-nums;
-}
-
 /* --- rail -------------------------------------------------------------- */
 .rail {
   --p: 0;
@@ -388,7 +329,7 @@ button:focus-visible {
   .hud-btn:hover {
     transform: translateY(-1px);
     border-color: rgba(255, 255, 255, 0.65);
-    box-shadow: 0 0 22px rgba(25, 230, 255, 0.22), 0 0 34px rgba(255, 43, 209, 0.12);
+    box-shadow: 0 0 22px rgba(127, 214, 222, 0.2), 0 0 34px rgba(232, 122, 162, 0.1);
   }
 }
 .hud-btn:active {

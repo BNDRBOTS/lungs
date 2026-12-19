@@ -14,7 +14,7 @@ import type { Bus, Uniforms } from './types';
 import type { LungSound } from './audio';
 
 const CAM_PTS: [number, number, number][] = [
-  [0, 8, 76], [0, 8.6, 69], [-5, 13, 52], [0, 29, 32], [0, 44, 15], [0, 40.5, 4], [0, 33, 0], [0, 24, 0],
+  [0, 8, 76], [0, 8.6, 69], [-3.5, 12, 50], [0, 29, 32], [0, 44, 15], [0, 40.5, 4], [0, 33, 0], [0, 24, 0],
   [0, 16, 0], [0.8, 11.5, 0], [5, 7.5, 0.3], [10.5, 2.5, 0.8], [14.5, -3.5, 0.5], [17, -9.5, -0.5],
   [18.6, -15.5, 0], [19.5, -23, 3], [21, -31, 12], [28, -36, 32], [42, -34, 56], [50, -30, 70],
 ];
@@ -52,6 +52,7 @@ export class Experience {
   private _final = new THREE.Vector3(0, -14, 0);
   private _hv = new THREE.Vector3();
   private _f = new THREE.Vector3();
+  private _look = new THREE.Vector3(0, 8, 0);
   private finePointer = window.matchMedia('(pointer: fine)');
   private disposed = false;
   private motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -147,14 +148,17 @@ export class Experience {
     const leftTube = buildRibbedTube(leftPts, radLeft, openLeft, 1.6, 64, 0.1);
     const branches: THREE.BufferGeometry[] = [];
     const spawn = (pts: THREE.Vector3[], rad: number[], from: number) => {
-      for (let i = 0; i < pts.length - 30; i += 28) {
+      for (let i = 0; i < pts.length - 30; i += 24) {
         if (pts[i].y > from) continue;
         const tan = pts[i + 6].clone().sub(pts[Math.max(0, i - 6)]).normalize();
         const perp = new THREE.Vector3(-tan.y, tan.x, 0).normalize();
         for (const sg of [1, -1]) {
-          const origin = pts[i].clone().addScaledVector(perp, sg * rad[i] * 0.95);
-          const dir = perp.clone().multiplyScalar(sg * 0.8).addScaledVector(tan, 0.5);
-          dir.z += (rnd() - 0.5) * 0.6;
+          // Start deep inside the airway wall so the branch tube intersects it with
+          // solid overlap — no floating seam where it emerges — and sweep it back
+          // along the flow so the junction reads as one continuous casting.
+          const origin = pts[i].clone().addScaledVector(perp, sg * rad[i] * 0.45);
+          const dir = perp.clone().multiplyScalar(sg * 0.62).addScaledVector(tan, 0.85);
+          dir.z += (rnd() - 0.5) * 0.35;
           branchTree(origin, dir, 0.7 + rnd() * 0.5, 3, rnd, branches);
         }
       }
@@ -166,8 +170,8 @@ export class Experience {
     this.scene.add(tubeMesh);
 
     /* ---------------- lights ---------------- */
-    this.lightC = new THREE.PointLight(0x00e5ff, 240, 0, 2);
-    this.lightM = new THREE.PointLight(0xff1fb4, 240, 0, 2);
+    this.lightC = new THREE.PointLight(0x63c2cf, 240, 0, 2);
+    this.lightM = new THREE.PointLight(0xdd688f, 240, 0, 2);
     this.scene.add(this.lightC, this.lightM, new THREE.AmbientLight(0x10131a, 0.12));
     const addStatic = (hex: number, p: [number, number, number], i: number) => {
       const l = new THREE.PointLight(hex, i, 0, 2);
@@ -175,26 +179,26 @@ export class Experience {
       this.scene.add(l);
       this.statics.push({ l, base: i });
     };
-    addStatic(0x00e5ff, [-22, 14, 14], 520);
-    addStatic(0xff1fb4, [24, 4, 14], 520);
-    addStatic(0x00e5ff, [-12, -8, 7], 160);
-    addStatic(0xff1fb4, [9, 10, 8], 120);
-    addStatic(0xaad8ff, [0, 46, 10], 140);
+    addStatic(0x63c2cf, [-22, 14, 14], 520);
+    addStatic(0xdd688f, [24, 4, 14], 520);
+    addStatic(0x63c2cf, [-12, -8, 7], 160);
+    addStatic(0xdd688f, [9, 10, 8], 120);
+    addStatic(0x9fc6d8, [0, 46, 10], 140);
 
     /* ---------------- paint splashes behind the silhouettes ---------------- */
     const splat = (c: [number, number, number], p: [number, number, number], size: number, seed: number, rot: number) => {
-      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.38, rotation: rot });
+      const m = new THREE.SpriteMaterial({ map: makeSplat(c[0], c[1], c[2], seed), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.3, rotation: rot });
       const s = new THREE.Sprite(m);
       this.splats.push(m);
       s.position.set(p[0], p[1], -10.5);
       s.scale.setScalar(size);
       this.scene.add(s);
     };
-    splat([0, 220, 255], [-20, 15, 0], 26, 3, 0.2);
-    splat([0, 200, 255], [-25, -3, 0], 15, 8, 1.1);
-    splat([255, 30, 200], [24, 11, 0], 24, 5, 2.4);
-    splat([255, 30, 200], [22, -13, 0], 28, 9, 0.7);
-    splat([0, 220, 255], [-9, 23, 0], 12, 14, 2);
+    splat([105, 195, 205], [-20, 15, 0], 26, 3, 0.2);
+    splat([95, 185, 200], [-25, -3, 0], 15, 8, 1.1);
+    splat([220, 105, 150], [24, 11, 0], 24, 5, 2.4);
+    splat([220, 105, 150], [22, -13, 0], 28, 9, 0.7);
+    splat([105, 195, 205], [-9, 23, 0], 12, 14, 2);
 
     /* ---------------- radio rings ---------------- */
     const ringMat = (size: number, density: number, alpha: number) =>
@@ -265,14 +269,14 @@ export class Experience {
         ppos[i * 3 + 2] = -60 + rnd() * 160;
       } else {
         const t = 0.2 + rnd() * 0.55;
-        const c = this.curve.getPoint(t);
+        const c = this.curve.getPointAt(t);
         const o = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize().multiplyScalar(Math.pow(rnd(), 0.6) * 4.5);
         ppos[i * 3] = c.x + o.x;
         ppos[i * 3 + 1] = c.y + o.y;
         ppos[i * 3 + 2] = c.z + o.z;
       }
       const m = rnd();
-      const c = m < 0.7 ? [0.35, 0.36, 0.4] : m < 0.85 ? [0, 1.6, 2] : [2, 0.2, 1.5];
+      const c = m < 0.7 ? [0.35, 0.36, 0.4] : m < 0.85 ? [0.25, 1.15, 1.3] : [1.35, 0.45, 1.05];
       pcol[i * 3] = c[0];
       pcol[i * 3 + 1] = c[1];
       pcol[i * 3 + 2] = c[2];
@@ -302,7 +306,7 @@ export class Experience {
       const z = (rnd() - 0.5) * 12;
       const len = 6 + Math.pow(rnd(), 1.6) * 34;
       const sd = rnd();
-      const c = right ? [1.8, 0.15, 1.3] : [0, 1.4, 1.8];
+      const c = right ? [1.3, 0.4, 1.0] : [0.25, 1.1, 1.35];
       for (let k = 0; k < 2; k++) {
         const j = i * 2 + k;
         dpos[j * 3] = x;
@@ -332,7 +336,7 @@ export class Experience {
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: lowBudget ? 0 : coarsePointer ? 2 : 4 });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.7, 0.6, 0.85);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.5, 0.8, 0.78);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -418,9 +422,11 @@ export class Experience {
       bus.bins[i] = this.sound.on ? this.sound.bins[Math.min(63, i * 2)] / 255 : synth;
     }
 
-    // camera flight (scratch vectors: no per-frame allocation in the hot loop)
-    const pos = this.curve.getPoint(t, this._pos);
-    const tan = this.curve.getTangent(t, this._tan);
+    // camera flight (scratch vectors: no per-frame allocation in the hot loop).
+    // Arc-length parameterization: constant travel speed along the curve instead
+    // of parametric surges and stalls through the control points.
+    const pos = this.curve.getPointAt(t, this._pos);
+    const tan = this.curve.getTangentAt(t, this._tan);
     const target = this._target.copy(pos).addScaledVector(tan, 10);
     const hero = this.tgtA(t, this._hero);
     target.lerp(hero, 1 - smooth(0.2, 0.29, t));
@@ -432,16 +438,19 @@ export class Experience {
     camera.up.set(0, 1 - wv, 0).addScaledVector(hv, wv).normalize();
     camera.position.copy(pos);
     if (!this.reducedMotion) {
-      camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
+      camera.position.y += Math.sin(time * 0.6) * 0.035 * (1 - smooth(0.2, 0.3, t));
     }
-    camera.lookAt(target);
+    // Damp the gaze itself: in tight bends the raw target whips around; an eased
+    // look vector turns a corner the way a head would — continuously, never snapping.
+    this._look.lerp(target, this.reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2));
+    camera.lookAt(this._look);
     camera.rotateY(this.reducedMotion ? 0 : -bus.px * 0.05);
     camera.rotateX(this.reducedMotion ? 0 : -bus.py * 0.035);
-    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
+    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.007 + bus.px * 0.012 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
 
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
-    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 38, 0, 16));
+    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 26, 0, 10));
     this.fov += (wantFov - this.fov) * (1 - Math.exp(-dt * 4.8));
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
@@ -461,13 +470,13 @@ export class Experience {
     this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
     this.floorU.value = 0.22 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
     const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
-    this.splats.forEach((m) => (m.opacity = 0.38 * sv));
+    this.splats.forEach((m) => (m.opacity = 0.3 * sv));
     this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);
 
     // post
-    this.bloom.strength = 0.6 + U.uAudio.value * 0.5 + breath * 0.12;
+    this.bloom.strength = 0.45 + U.uAudio.value * 0.35 + breath * 0.08;
     this.grade.uniforms.uTime.value = this.reducedMotion ? 0 : time;
-    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.006 : 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
+    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.004 : 0.004 + clamp(bus.speed * 0.1, 0, 0.008) + U.uAudio.value * 0.005;
     this.composer.render();
     if (!bus.ready) bus.ready = true;
   };

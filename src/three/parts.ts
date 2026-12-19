@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Uniforms } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -29,16 +30,30 @@ export const airwayR = (y: number, s: number) => {
 };
 export const airwayOpen = (y: number) => 0.93 * smooth(10, -8, y);
 
+/**
+ * Even arc-length resampling with interpolation. Picking the nearest dense
+ * sample (the cheap version) leaves staircase kinks wherever the path bends;
+ * interpolating between samples keeps tubes genuinely continuous.
+ */
 export function resample(points: THREE.Vector3[], step: number) {
+  if (points.length < 2) return points.map((p) => p.clone());
   const out = [points[0].clone()];
-  let acc = 0;
+  let walked = 0;
+  let target = step;
   for (let i = 1; i < points.length; i++) {
-    acc += points[i].distanceTo(points[i - 1]);
-    if (acc >= step) {
-      out.push(points[i].clone());
-      acc = 0;
+    const a = points[i - 1];
+    const b = points[i];
+    const segLen = a.distanceTo(b);
+    if (segLen < 1e-9) continue;
+    while (walked + segLen >= target) {
+      const t = (target - walked) / segLen;
+      out.push(a.clone().lerp(b, t));
+      target += step;
     }
+    walked += segLen;
   }
+  const last = points[points.length - 1];
+  if (out[out.length - 1].distanceTo(last) > 1e-4) out.push(last.clone());
   return out;
 }
 
@@ -129,19 +144,23 @@ export function branchTree(
   const p = [origin.clone()];
   const d = dir.clone().normalize();
   const cur = origin.clone();
-  for (let i = 0; i < 3; i++) {
-    d.x += (rnd() - 0.5) * 0.5;
-    d.y += (rnd() - 0.5) * 0.5;
-    d.z += (rnd() - 0.5) * 0.3;
+  // Five gentle control steps: enough curvature to feel organic, never a kink.
+  for (let i = 0; i < 5; i++) {
+    d.x += (rnd() - 0.5) * 0.22;
+    d.y += (rnd() - 0.5) * 0.22;
+    d.z += (rnd() - 0.5) * 0.14;
     d.normalize();
-    cur.addScaledVector(d, len / 3);
+    cur.addScaledVector(d, len / 5);
     p.push(cur.clone());
   }
   const curve = new THREE.CatmullRomCurve3(p, false, 'catmullrom', 0.5);
-  const samples = resample(curve.getPoints(Math.ceil(len / 0.04)), 0.22);
+  const samples = resample(curve.getPoints(Math.ceil(len / 0.03)), 0.18);
   if (samples.length < 4) return;
-  const radii = samples.map((_, i) => radius * (1 - 0.3 * (i / samples.length)));
-  out.push(buildRibbedTube(samples, radii, samples.map(() => 0), 0.9, 14, 0.14));
+  const radii = samples.map((_, i) => {
+    const u = i / Math.max(1, samples.length - 1);
+    return radius * (1 - 0.35 * u * u * (3 - 2 * u));
+  });
+  out.push(buildRibbedTube(samples, radii, samples.map(() => 0), 0.9, 20, 0.1));
   const kids = 2;
   for (let k = 0; k < kids; k++) {
     const at = k === 0 ? Math.floor(samples.length * (0.45 + rnd() * 0.15)) : samples.length - 1;
@@ -313,12 +332,12 @@ export function makeEnv(renderer: THREE.WebGLRenderer) {
     m.lookAt(0, 0, 0);
     s.add(m);
   };
-  panel(10, 22, 0x00e5ff, 7, [-12, 3, 5]);
-  panel(10, 22, 0xff1fb4, 7, [12, -1, 4]);
-  panel(18, 1.2, 0xffffff, 3.2, [0, 12, -2]);
-  panel(6, 14, 0x00e5ff, 3, [6, 4, -12]);
-  panel(6, 14, 0xff1fb4, 3, [-8, -2, -12]);
-  panel(20, 3, 0xff1fb4, 1.6, [0, -12, 4]);
+  panel(10, 22, 0x63c2cf, 5, [-12, 3, 5]);
+  panel(10, 22, 0xdd688f, 5, [12, -1, 4]);
+  panel(18, 1.2, 0xffffff, 2.6, [0, 12, -2]);
+  panel(6, 14, 0x63c2cf, 2.2, [6, 4, -12]);
+  panel(6, 14, 0xdd688f, 2.2, [-8, -2, -12]);
+  panel(20, 3, 0xdd688f, 1.2, [0, -12, 4]);
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(s, 0.02).texture;
   pm.dispose();
@@ -377,7 +396,7 @@ function gearGeometry(teeth = 16) {
     h.absarc(Math.cos(a) * 0.54, Math.sin(a) * 0.54, 0.15, 0, Math.PI * 2, true);
     sh.holes.push(h);
   }
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 5 });
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.055, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 });
   g.translate(0, 0, -0.15);
   return g;
 }
@@ -435,10 +454,10 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
   const col = new THREE.Color();
   const N = pistons.length;
 
-  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 12, 1);
+  const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1);
   const barrels = new THREE.InstancedMesh(cyl, mat(0.55, 0.85), N);
   const capsM = new THREE.InstancedMesh(cyl, mat(0.6, 0.8), N * 2);
-  const rodG = new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1);
+  const rodG = new THREE.CylinderGeometry(0.5, 0.5, 1, 16, 1);
   const rods = new THREE.InstancedMesh(rodG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1.8, map: grunge }), N);
   const speed = new Float32Array(N);
   const phase = new Float32Array(N);
@@ -535,7 +554,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
 
   /* ---- junction blocks + LEDs ----------------------------------------- */
   const BN = 520;
-  const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0.7, 0.7), BN);
+  const boxes = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.09), mat(0.7, 0.7), BN);
   let bi = 0;
   const LN = 700;
   const leds = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), LN);
@@ -564,7 +583,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
       dummy.scale.set(0.14 + rnd() * 0.16, 0.14 + rnd() * 0.16, 0.06);
       dummy.updateMatrix();
       leds.setMatrixAt(li, dummy.matrix);
-      leds.setColorAt(li, cy ? col.setRGB(0.0, 3.4, 4.2) : col.setRGB(4.2, 0.3, 3.0));
+      leds.setColorAt(li, cy ? col.setRGB(0.25, 2.4, 2.9) : col.setRGB(2.9, 0.65, 2.1));
       li++;
     }
   }
@@ -592,7 +611,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     const curve = new THREE.CatmullRomCurve3([a, m, b]);
     const isSig = rnd() < 0.42;
     const rad = isSig ? 0.06 + rnd() * 0.1 : 0.08 + rnd() * 0.2;
-    const g = new THREE.TubeGeometry(curve, 26, rad, 6, false);
+    const g = new THREE.TubeGeometry(curve, 32, rad, 10, false);
     if (isSig) {
       const len = curve.getLength();
       const n = g.attributes.position.count;
@@ -601,9 +620,9 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
       const S = new Float32Array(n).fill(rnd());
       const cy = rnd() > 0.5;
       for (let k = 0; k < n; k++) {
-        c[k * 3] = cy ? 0 : 1;
-        c[k * 3 + 1] = cy ? 0.9 : 0.1;
-        c[k * 3 + 2] = cy ? 1 : 0.72;
+        c[k * 3] = cy ? 0.35 : 0.95;
+        c[k * 3 + 1] = cy ? 0.85 : 0.4;
+        c[k * 3 + 2] = cy ? 0.9 : 0.65;
       }
       g.setAttribute('aColor', new THREE.BufferAttribute(c, 3));
       g.setAttribute('aLen', new THREE.BufferAttribute(L, 1));
@@ -631,7 +650,7 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     const pts = lobe.poly.map((p) => new THREE.Vector3(p.x, p.y, -9.05));
     const rim = new THREE.LineLoop(
       new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: lobe.side === 1 ? new THREE.Color(3.2, 0.25, 2.2) : new THREE.Color(0, 2.6, 3.2), toneMapped: false }),
+      new THREE.LineBasicMaterial({ color: lobe.side === 1 ? new THREE.Color(2.4, 0.5, 1.7) : new THREE.Color(0.3, 2.0, 2.5), toneMapped: false }),
     );
     group.add(rim);
   });
