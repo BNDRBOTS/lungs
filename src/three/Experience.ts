@@ -46,11 +46,22 @@ export class Experience {
   private raf = 0;
   private last = performance.now();
   private disposed = false;
+  private motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reducedMotion = this.motionQuery.matches;
+  private onMotionChange = (event: MediaQueryListEvent) => {
+    this.reducedMotion = event.matches;
+    if (event.matches) {
+      this.bus.px = 0;
+      this.bus.py = 0;
+    }
+  };
+  private onVisibility = () => this.renderer.setAnimationLoop(document.hidden ? null : this.frame);
 
   constructor(canvas: HTMLCanvasElement, private bus: Bus, private sound: LungSound) {
+    const lowBudget = this.reducedMotion || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer = renderer;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowBudget ? 1.1 : 1.6));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.setClearColor(0x000000, 1);
@@ -303,7 +314,7 @@ export class Experience {
     /* ---------------- post ---------------- */
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: lowBudget ? 0 : 4 });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.7, 0.6, 0.85);
@@ -314,12 +325,15 @@ export class Experience {
 
     this.resize();
     window.addEventListener('resize', this.resize);
-    window.addEventListener('pointermove', this.onPointer);
+    window.addEventListener('pointermove', this.onPointer, { passive: true });
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.motionQuery.addEventListener('change', this.onMotionChange);
     this.last = performance.now();
-    renderer.setAnimationLoop(this.frame);
+    renderer.setAnimationLoop(document.hidden ? null : this.frame);
   }
 
   private onPointer = (e: PointerEvent) => {
+    if (this.reducedMotion) return;
     this.bus.px += ((e.clientX / window.innerWidth) * 2 - 1 - this.bus.px) * 1;
     this.bus.py += ((e.clientY / window.innerHeight) * 2 - 1 - this.bus.py) * 1;
   };
@@ -363,9 +377,9 @@ export class Experience {
     bus.progress = this.smoothed;
 
     // breath + audio
-    const b0 = 0.5 + 0.5 * Math.sin(time * 0.9 - 1.2);
+    const b0 = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(time * 0.9 - 1.2);
     const breath = b0 * b0 * (3 - 2 * b0);
-    U.uTime.value = time;
+    U.uTime.value = this.reducedMotion ? 0 : time;
     U.uBreath.value = breath;
     this.sound.setProgress(t);
     const lv = this.sound.on ? this.sound.level() : 0.1 + 0.2 * breath * breath + 0.12 * Math.max(0, Math.sin(time * 7.3) * Math.sin(time * 2.1));
@@ -390,15 +404,17 @@ export class Experience {
     const hv = new THREE.Vector3(-Math.sin(spin), 0, -Math.cos(spin));
     camera.up.set(0, 1 - wv, 0).addScaledVector(hv, wv).normalize();
     camera.position.copy(pos);
-    camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
+    if (!this.reducedMotion) {
+      camera.position.y += Math.sin(time * 0.6) * 0.06 * (1 - smooth(0.2, 0.3, t));
+    }
     camera.lookAt(target);
-    camera.rotateY(-bus.px * 0.05);
-    camera.rotateX(-bus.py * 0.035);
-    camera.rotateZ(Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
+    camera.rotateY(this.reducedMotion ? 0 : -bus.px * 0.05);
+    camera.rotateX(this.reducedMotion ? 0 : -bus.py * 0.035);
+    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.012 + bus.px * 0.02 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
 
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
-    const wantFov = baseFov + clamp(bus.speed * 38, 0, 16);
+    const wantFov = baseFov + (this.reducedMotion ? 0 : clamp(bus.speed * 38, 0, 16));
     this.fov += (wantFov - this.fov) * (1 - Math.exp(-dt * 4.8));
     camera.fov = this.fov;
     camera.updateProjectionMatrix();
@@ -423,8 +439,8 @@ export class Experience {
 
     // post
     this.bloom.strength = 0.6 + U.uAudio.value * 0.5 + breath * 0.12;
-    this.grade.uniforms.uTime.value = time;
-    this.grade.uniforms.uAber.value = 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
+    this.grade.uniforms.uTime.value = this.reducedMotion ? 0 : time;
+    this.grade.uniforms.uAber.value = this.reducedMotion ? 0.006 : 0.006 + clamp(bus.speed * 0.15, 0, 0.012) + U.uAudio.value * 0.008;
     this.composer.render();
     if (!bus.ready) bus.ready = true;
   };
@@ -435,6 +451,8 @@ export class Experience {
     this.renderer.setAnimationLoop(null);
     window.removeEventListener('resize', this.resize);
     window.removeEventListener('pointermove', this.onPointer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.motionQuery.removeEventListener('change', this.onMotionChange);
     this.renderer.dispose();
   }
 }

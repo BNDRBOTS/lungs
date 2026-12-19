@@ -34,23 +34,34 @@ export default function App() {
   const heroRef = useRef<HTMLDivElement>(null);
   const finaleRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
-  const readRef = useRef<HTMLDivElement>(null);
+  const readoutsRef = useRef<(HTMLElement | null)[]>([]);
+  const readoutCache = useRef<string[]>([]);
   const cueRef = useRef<HTMLDivElement>(null);
 
   const [loaded, setLoaded] = useState(false);
   const [count, setCount] = useState(0);
+  const progressStepRef = useRef(-1);
   const [failed, setFailed] = useState(false);
   const [sound, setSound] = useState(false);
 
   /* scroll -> progress */
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      busRef.current.target = max > 0 ? clamp(window.scrollY / max) : 0;
+    // Read layout bounds only on resize; the high-frequency scroll callback reads scrollY only.
+    let maxScroll = 0;
+    const updateRange = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      busRef.current.target = maxScroll > 0 ? clamp(window.scrollY / maxScroll) : 0;
     };
-    onScroll();
+    const onScroll = () => {
+      busRef.current.target = maxScroll > 0 ? clamp(window.scrollY / maxScroll) : 0;
+    };
+    updateRange();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', updateRange, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updateRange);
+    };
   }, []);
 
   /* WebGL experience + loader */
@@ -72,7 +83,16 @@ export default function App() {
       if (cancelled) return;
       const el = performance.now() - t0;
       const ready = busRef.current.ready;
-      setCount((c) => Math.min(ready ? 100 : 92, Math.max(c, Math.floor((el / 2200) * 100))));
+      // Keep the visual loader responsive without rerendering React on every animation frame.
+      const progressStep = Math.floor(el / 110) * 5;
+      if (!ready && progressStep !== progressStepRef.current) {
+        progressStepRef.current = progressStep;
+        setCount((c) => Math.min(90, Math.max(c, progressStep)));
+      }
+      if (ready && progressStepRef.current !== 100) {
+        progressStepRef.current = 100;
+        setCount(100);
+      }
       if (ready && el > 2300) setLoaded(true);
       else raf = requestAnimationFrame(tick);
     };
@@ -88,7 +108,12 @@ export default function App() {
   /* HUD loop: direct DOM writes, no React renders */
   useEffect(() => {
     let raf = 0;
+    const spectrum = specRef.current?.getContext('2d') ?? null;
     const loop = () => {
+      if (document.hidden) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const bus = busRef.current;
       const p = bus.progress;
 
@@ -102,7 +127,6 @@ export default function App() {
         el.style.opacity = String(o);
         el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         el.style.transform = `translate3d(0, ${(0.5 - local) * 60}px, 0)`;
-        el.style.filter = o < 0.98 ? `blur(${(1 - o) * 10}px)` : 'none';
       });
 
       if (heroRef.current) {
@@ -120,18 +144,24 @@ export default function App() {
         finaleRef.current.style.transform = `translate3d(0, ${(1 - o) * 40}px, 0)`;
       }
       if (railRef.current) railRef.current.style.setProperty('--p', String(p));
-      if (readRef.current) {
-        const f = 433.92 + bus.level * 2.4 + p * 12;
-        readRef.current.innerHTML =
-          `<div><span>DEPTH</span><b>${(p * 412).toFixed(1).padStart(6, '0')} m</b></div>` +
-          `<div><span>FREQ</span><b>${f.toFixed(3)} MHz</b></div>` +
-          `<div><span>PRESS</span><b>${(101.3 + bus.breath * 4.8).toFixed(1)} kPa</b></div>` +
-          `<div><span>FLOW</span><b>${(bus.speed * 140).toFixed(0).padStart(3, '0')} L/s</b></div>`;
-      }
+      const f = 433.92 + bus.level * 2.4 + p * 12;
+      const readoutValues = [
+        `${(p * 412).toFixed(1).padStart(6, '0')} m`,
+        `${f.toFixed(3)} MHz`,
+        `${(101.3 + bus.breath * 4.8).toFixed(1)} kPa`,
+        `${(bus.speed * 140).toFixed(0).padStart(3, '0')} L/s`,
+      ];
+      readoutValues.forEach((value, i) => {
+        const output = readoutsRef.current[i];
+        if (output && readoutCache.current[i] !== value) {
+          output.textContent = value;
+          readoutCache.current[i] = value;
+        }
+      });
 
       const cv = specRef.current;
-      if (cv) {
-        const g = cv.getContext('2d')!;
+      if (cv && spectrum) {
+        const g = spectrum;
         const W = cv.width;
         const H = cv.height;
         g.clearRect(0, 0, W, H);
@@ -167,10 +197,10 @@ export default function App() {
 
   return (
     <div className="relative bg-black text-white">
-      <canvas ref={canvasRef} className="fixed inset-0 h-full w-full" aria-hidden="true" />
+      <canvas ref={canvasRef} className="experience-canvas fixed inset-0" aria-hidden="true" />
 
       {/* scroll runway */}
-      <div style={{ height: '1150vh' }} aria-hidden />
+      <div className="scroll-runway" aria-hidden="true" />
 
       {/* ---------------- HUD ---------------- */}
       <div className="pointer-events-none fixed inset-0 z-10 select-none">
@@ -184,11 +214,11 @@ export default function App() {
             onClick={toggleSound}
             type="button"
             aria-pressed={sound}
-            className="pointer-events-auto group flex min-h-11 items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm transition hover:border-cyan-300 hover:text-cyan-200"
+            className="pointer-events-auto group flex min-h-11 items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm transition-transform active:scale-[.98]"
           >
-            <span className="flex h-3 items-end gap-[2px]">
+            <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
-                <i key={i} className={`block w-[2px] bg-current ${sound ? 'bar' : ''}`} style={{ height: sound ? undefined : 3, animationDelay: `${i * 0.13}s` }} />
+                <i key={i} className={`block h-3 w-[2px] origin-bottom bg-current ${sound ? 'bar' : ''}`} style={{ transform: sound ? undefined : 'scaleY(.25)', animationDelay: `${i * 0.13}s` }} />
               ))}
             </span>
             Sound {sound ? 'On' : 'Off'}
@@ -246,15 +276,15 @@ export default function App() {
         ))}
 
         {/* finale */}
-        <div ref={finaleRef} className="absolute inset-x-0 bottom-[9vh] flex flex-col items-center text-center" style={{ opacity: 0, visibility: 'hidden' }}>
+        <div ref={finaleRef} className="absolute inset-x-0 bottom-[9vh] flex flex-col items-center text-center will-change-transform" style={{ opacity: 0, visibility: 'hidden' }}>
           <div className="mono text-[11px] tracking-[0.35em] uppercase text-white/55">End of transmission</div>
           <h2 className="finale-title font-display uppercase leading-[0.85] mt-3">
             <span className="grad-text">Breathe.</span>
           </h2>
           <p className="mono mt-4 text-[11px] tracking-[0.2em] uppercase text-white/55">The landscape is the sound.</p>
           <button
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="pointer-events-auto mt-7 border border-white/40 bg-black/40 px-7 py-3 mono text-[11px] tracking-[0.3em] uppercase backdrop-blur-sm transition hover:bg-white hover:text-black"
+            onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+            className="pointer-events-auto mt-7 border border-white/40 bg-black/40 px-7 py-3 mono text-[11px] tracking-[0.3em] uppercase backdrop-blur-sm transition-transform active:scale-[.98]"
           >
             Re-enter the lung
           </button>
@@ -263,7 +293,11 @@ export default function App() {
         {/* readouts */}
         <div className="absolute bottom-5 right-5 md:bottom-8 md:right-9 flex flex-col items-end gap-3">
           <canvas ref={specRef} width={192} height={44} className="h-[44px] w-[192px] opacity-90" />
-          <div ref={readRef} className="readout mono text-[10px] tracking-[0.2em] uppercase" />
+          <div className="readout mono text-[10px] tracking-[0.2em] uppercase" aria-label="Live flight telemetry">
+            {['DEPTH', 'FREQ', 'PRESS', 'FLOW'].map((label, i) => (
+              <div key={label}><span>{label}</span><b ref={(el) => { readoutsRef.current[i] = el; }}>—</b></div>
+            ))}
+          </div>
         </div>
 
         {/* progress rail */}

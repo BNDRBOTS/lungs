@@ -21,8 +21,33 @@ body {
   margin: 0;
   min-width: 320px;
   background: #000;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
+  -webkit-overflow-scrolling: touch;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+.experience-canvas {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.scroll-runway {
+  height: 1150vh;
+  height: 1150dvh;
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 1150dvh;
+}
+
+.readout, .microform {
+  contain: layout paint;
 }
 
 /* Keep fixed HUD content clear of display cutouts without disabling zoom. */
@@ -120,12 +145,8 @@ button:focus-visible {
   animation: bars 0.9s ease-in-out infinite alternate;
 }
 @keyframes bars {
-  from {
-    height: 3px;
-  }
-  to {
-    height: 12px;
-  }
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
 }
 
 /* --- microform text columns -------------------------------------------- */
@@ -181,7 +202,9 @@ button:focus-visible {
   left: 0;
   top: 0;
   width: 1px;
-  height: calc(var(--p) * 100%);
+  height: 100%;
+  transform: scaleY(var(--p));
+  transform-origin: top;
   background: linear-gradient(to bottom, var(--cy), var(--mg));
   box-shadow: 0 0 10px var(--mg);
 }
