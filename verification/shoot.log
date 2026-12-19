@@ -68,3 +68,17 @@
 [1023.6s] WARN depth 0.6175 never settled within 300s (hero still up)
 [1168.0s] shot verification/shots/desktop-compression.jpg overflow=0px
 [1468.0s] WARN depth 0.97 never settled within 300s (hero still up)
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=mobile -> mobile
+[0.2s] viewport mobile 390x844
+[0.3s] goto
+[0.5s] loaded, waiting for loader
+[26.8s] shot verification/shots/mobile-surface.jpg overflow=0px
+[28.8s] settled at depth 0.225 after 2s
+[268.9s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[384.1s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[384.1s] session fps (swiftshader) ≈ 1
+[384.1s] reduced-motion pass
+[449.3s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[455.3s] DONE failures=0
