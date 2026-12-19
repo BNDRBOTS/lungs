@@ -169,6 +169,7 @@ for (const vp of ACTIVE_VIEWPORTS) {
     await page.evaluateOnNewDocument(() => {
       window.__lcp = 0;
       window.__clsValue = 0;
+      window.__shifts = [];
       window.__frames = 0;
       const count = () => { window.__frames++; requestAnimationFrame(count); };
       requestAnimationFrame(count);
@@ -177,7 +178,19 @@ for (const vp of ACTIVE_VIEWPORTS) {
           for (const e of list.getEntries()) if (e.startTime > window.__lcp) window.__lcp = e.startTime;
         }).observe({ type: 'largest-contentful-paint', buffered: true });
         new PerformanceObserver((list) => {
-          for (const e of list.getEntries()) if (!e.hadRecentInput) window.__clsValue += e.value;
+          for (const e of list.getEntries()) {
+            if (e.hadRecentInput) continue;
+            window.__clsValue += e.value;
+            const sources = (e.sources || []).slice(0, 3).map((s) => {
+              let name = '?';
+              try {
+                const n = s.node;
+                name = n ? `${n.tagName || ''}.${String(n.className && n.className.baseVal === undefined ? n.className : '').slice(0, 60)}` : '?';
+              } catch { /* cross-origin node etc. */ }
+              return { node: name, prev: s.previousRect, cur: s.currentRect };
+            });
+            window.__shifts.push({ value: Number(e.value.toFixed(4)), start: Math.round(e.startTime), sources });
+          }
         }).observe({ type: 'layout-shift', buffered: true });
       } catch { /* metrics best-effort */ }
     });
@@ -220,8 +233,12 @@ for (const vp of ACTIVE_VIEWPORTS) {
     const fpsNow = await page.evaluate(() => window.__frames || 0).catch(() => fpsF0);
     const fps = Math.round(((fpsNow - fpsF0) / Math.max(1, (Date.now() - fpsT0) / 1000)) * 10) / 10;
     log(`session fps (swiftshader) ≈ ${fps}`);
-    const perf = await page.evaluate(() => ({ lcp: Math.round(window.__lcp || 0), cls: Number((window.__clsValue || 0).toFixed(4)) })).catch(() => ({ lcp: -1, cls: -1 }));
-    metrics.viewports.push({ name: vp.name, width: vp.width, height: vp.height, fps, lcpMs: perf.lcp, cls: perf.cls, overflowPx, errors });
+    const perf = await page.evaluate(() => ({
+      lcp: Math.round(window.__lcp || 0),
+      cls: Number((window.__clsValue || 0).toFixed(4)),
+      shifts: (window.__shifts || []).slice().sort((a, b) => b.value - a.value).slice(0, 6),
+    })).catch(() => ({ lcp: -1, cls: -1, shifts: [] }));
+    metrics.viewports.push({ name: vp.name, width: vp.width, height: vp.height, fps, lcpMs: perf.lcp, cls: perf.cls, clsSources: perf.shifts, overflowPx, errors });
     saveMetrics();
     if (errors.length) failures += errors.length;
   } catch (e) {
