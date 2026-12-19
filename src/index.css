@@ -8,6 +8,12 @@
 :root {
   --cy: #19e6ff;
   --mg: #ff2bd1;
+  /* Display-cutout insets. Absolutely positioned HUD layers must offset themselves:
+     padding on their containing block does not move them (the containing block is the padding box). */
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
 }
 
 html {
@@ -25,11 +31,16 @@ body {
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: rgba(25, 230, 255, 0.18);
 }
 
 canvas {
   display: block;
   max-width: 100%;
+}
+
+button {
+  touch-action: manipulation;
 }
 
 .experience-canvas {
@@ -50,17 +61,74 @@ canvas {
   contain: layout paint;
 }
 
-/* Keep fixed HUD content clear of display cutouts without disabling zoom. */
-#root > div > .pointer-events-none.fixed {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-left: env(safe-area-inset-left, 0px);
+/* --- safe-area placement for fixed HUD layers ------------------------- */
+.hud-top {
+  top: var(--sat);
+  padding-left: calc(1.25rem + var(--sal));
+  padding-right: calc(1.25rem + var(--sar));
+}
+.hero-pos {
+  left: calc(1.25rem + var(--sal));
+  bottom: calc(7vh + var(--sab));
+}
+.cue-pos {
+  bottom: calc(1.75rem + var(--sab));
+}
+.chap-pos-l {
+  left: calc(1.25rem + var(--sal));
+}
+.chap-pos-r {
+  right: calc(1.25rem + var(--sar));
+}
+.finale-pos {
+  bottom: calc(9vh + var(--sab));
+}
+.telemetry-pos {
+  right: calc(1.25rem + var(--sar));
+  bottom: calc(1.25rem + var(--sab));
+}
+.micro-l {
+  left: calc(0.5rem + var(--sal));
+}
+.micro-r {
+  right: calc(0.5rem + var(--sar));
+}
+.corner-t {
+  top: calc(0.75rem + var(--sat));
+}
+.corner-b {
+  bottom: calc(0.75rem + var(--sab));
+}
+.corner-l {
+  left: calc(0.75rem + var(--sal));
+}
+.corner-r {
+  right: calc(0.75rem + var(--sar));
+}
+@media (min-width: 768px) {
+  .hud-top {
+    padding-left: calc(2.25rem + var(--sal));
+    padding-right: calc(2.25rem + var(--sar));
+  }
+  .hero-pos {
+    left: calc(3rem + var(--sal));
+  }
+  .chap-pos-l {
+    left: calc(4rem + var(--sal));
+  }
+  .chap-pos-r {
+    right: calc(4rem + var(--sar));
+  }
+  .telemetry-pos {
+    right: calc(2.25rem + var(--sar));
+    bottom: calc(2rem + var(--sab));
+  }
 }
 
 button:focus-visible {
   outline: 2px solid var(--cy);
   outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(25, 230, 255, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -71,6 +139,7 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
   .hero-title .line > span { transform: none; }
+  .glow-disc { display: none; }
 }
 
 .mono {
@@ -78,6 +147,30 @@ button:focus-visible {
 }
 .font-display {
   font-family: var(--font-display);
+}
+
+/* --- pointer-reactive light (fine pointers only; GPU-transformed disc) -- */
+.glow-disc {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 640px;
+  height: 640px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(25, 230, 255, 0.09) 0%, rgba(255, 43, 209, 0.055) 42%, transparent 68%);
+  transform: translate3d(calc(var(--mx, 50vw) - 320px), calc(var(--my, 50vh) - 320px), 0);
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  will-change: transform;
+}
+.glow-disc.is-on {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .glow-disc { display: none; }
 }
 
 /* --- hero ---------------------------------------------------------- */
@@ -108,6 +201,11 @@ button:focus-visible {
   font-size: clamp(2.8rem, 8.2vw, 8rem);
   text-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
 }
+/* Accent rule draws in with the chapter's local scroll progress (--lp set by the HUD loop). */
+.chap-rule {
+  transform: scaleX(var(--lp, 0));
+  transform-origin: left center;
+}
 .finale-title {
   font-size: clamp(4rem, 13vw, 13rem);
 }
@@ -116,6 +214,19 @@ button:focus-visible {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+/* Slow sheen sweep across the finale wordmark (text-only repaint, killed by reduced-motion). */
+.grad-sheen {
+  background: linear-gradient(100deg, var(--cy) 0%, #ffffff 38%, var(--mg) 50%, #ffffff 62%, var(--cy) 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sheen 8s ease-in-out infinite;
+}
+@keyframes sheen {
+  0%, 100% { background-position: 0% 0; }
+  50% { background-position: 100% 0; }
 }
 
 /* --- scroll cue ------------------------------------------------------ */
@@ -158,7 +269,7 @@ button:focus-visible {
   font-size: 6.5px;
   line-height: 10px;
   letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.38);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
 }
@@ -181,12 +292,12 @@ button:focus-visible {
   gap: 14px;
   justify-content: space-between;
   min-width: 192px;
-  color: rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.7);
   line-height: 1.7;
 }
 .readout b {
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(255, 255, 255, 0.95);
   font-variant-numeric: tabular-nums;
 }
 
@@ -195,7 +306,13 @@ button:focus-visible {
   --p: 0;
   height: 36vh;
   width: 1px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
+  right: calc(0.75rem + var(--sar));
+}
+@media (min-width: 768px) {
+  .rail {
+    right: calc(1.25rem + var(--sar));
+  }
 }
 .rail-fill {
   position: absolute;
@@ -208,14 +325,26 @@ button:focus-visible {
   background: linear-gradient(to bottom, var(--cy), var(--mg));
   box-shadow: 0 0 10px var(--mg);
 }
-.rail span {
+.rail-btn {
   position: absolute;
   right: 10px;
   transform: translateY(-50%);
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.65);
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.25s ease;
+}
+@media (hover: hover) {
+  .rail-btn:hover {
+    color: #ffffff;
+  }
 }
 
 /* --- corners ------------------------------------------------------------ */
@@ -223,8 +352,8 @@ button:focus-visible {
   position: absolute;
   width: 14px;
   height: 14px;
-  border-left: 1px solid rgba(255, 255, 255, 0.45);
-  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  border-left: 1px solid rgba(255, 255, 255, 0.5);
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 /* --- loader -------------------------------------------------------------- */
@@ -235,6 +364,35 @@ button:focus-visible {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+.loader-count {
+  display: inline-block;
+  animation: countpop 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+@keyframes countpop {
+  from {
+    transform: scale(1.035);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* --- tactile button states (hover only where hover exists) -------------- */
+.hud-btn {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+@media (hover: hover) {
+  .hud-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 0 22px rgba(25, 230, 255, 0.22), 0 0 34px rgba(255, 43, 209, 0.12);
+  }
+}
+.hud-btn:active {
+  transform: translateY(0) scale(0.98);
 }
 
 ::selection {

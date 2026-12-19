@@ -14,6 +14,7 @@ export class LungSound {
   private staticGain!: GainNode;
   private noiseBuf!: AudioBuffer;
   private progress = 0;
+  private timer: number | null = null;
 
   private makeNoise(ctx: AudioContext) {
     const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -107,7 +108,7 @@ export class LungSound {
       fm.start();
       pl.start();
 
-      window.setInterval(() => this.tick(), 230);
+      if (this.timer === null) this.timer = window.setInterval(() => this.tick(), 230);
     }
     await this.ctx.resume();
     this.on = true;
@@ -120,6 +121,21 @@ export class LungSound {
     this.on = false;
     this.master.gain.cancelScheduledValues(this.ctx.currentTime);
     this.master.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.6);
+  }
+
+  /** Stop the scheduler and release the context. A later enable() rebuilds it. */
+  dispose() {
+    if (this.timer !== null) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+    }
+    this.on = false;
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      this.analyser = null;
+      void ctx.close().catch(() => undefined);
+    }
   }
 
   private tick() {

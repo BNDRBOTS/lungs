@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Experience } from './three/Experience';
 import { LungSound } from './three/audio';
 import type { Bus } from './three/types';
+import { cn } from './utils/cn';
 
 interface Chapter {
   from: number;
@@ -23,17 +24,29 @@ const CHAPTERS: Chapter[] = [
 
 const MARQUEE = Array.from({ length: 60 }, (_, i) => `${(433.92 + i * 0.013).toFixed(3)}MHz·${((i * 2654435761) >>> 0).toString(16).slice(0, 6).toUpperCase()}·CH${String(i % 24).padStart(2, '0')}·`).join(' ');
 
+/** Scroll positions (0..1) for the surface, each chapter midpoint, and the finale. */
+const NAV_TARGETS = [0, ...CHAPTERS.map((c) => (c.from + c.to) / 2), 1];
+const NAV_LABELS = ['Surface', 'I · Inhale', 'II · Carina', 'III · Compression', 'IV · Exhale', 'Finale'];
+
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+function scrollToProgress(p: number) {
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: p * max, behavior: instant ? 'auto' : 'smooth' });
+}
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const specRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef<LungSound>(new LungSound());
-  const busRef = useRef<Bus>({ target: 0, progress: 0, level: 0, breath: 0, speed: 0, ready: false, bins: new Array(32).fill(0), px: 0, py: 0 });
-  const chapRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const busRef = useRef<Bus>({ target: 0, progress: 0, level: 0, breath: 0, speed: 0, ready: false, bins: new Array(32).fill(0), px: 0, py: 0, tx: 0, ty: 0 });
+  const chapRefs = useRef<(HTMLElement | null)[]>([]);
   const heroRef = useRef<HTMLDivElement>(null);
-  const finaleRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
+  const finaleRef = useRef<HTMLElement>(null);
+  const finaleBtnRef = useRef<HTMLButtonElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const readoutsRef = useRef<(HTMLElement | null)[]>([]);
   const readoutCache = useRef<string[]>([]);
   const cueRef = useRef<HTMLDivElement>(null);
@@ -64,15 +77,51 @@ export default function App() {
     };
   }, []);
 
+  /* pointer-reactive light: fine pointers only, lerped in rAF, GPU transform only */
+  useEffect(() => {
+    const el = glowRef.current;
+    if (!el || !window.matchMedia('(pointer: fine)').matches) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let raf = 0;
+    let tx = window.innerWidth / 2;
+    let ty = window.innerHeight / 2;
+    let x = tx;
+    let y = ty;
+    let shown = false;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!shown && !reduced.matches) {
+        shown = true;
+        el.classList.add('is-on');
+      }
+    };
+    const loop = () => {
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      el.style.setProperty('--mx', `${x.toFixed(1)}px`);
+      el.style.setProperty('--my', `${y.toFixed(1)}px`);
+      raf = requestAnimationFrame(loop);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    raf = requestAnimationFrame(loop);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   /* WebGL experience + loader */
   useEffect(() => {
+    const sound = soundRef.current;
     let exp: Experience | null = null;
     let raf = 0;
     let cancelled = false;
     const t0 = performance.now();
     const boot = window.setTimeout(() => {
       try {
-        exp = new Experience(canvasRef.current!, busRef.current, soundRef.current);
+        exp = new Experience(canvasRef.current!, busRef.current, sound);
       } catch (e) {
         console.error(e);
         setFailed(true);
@@ -102,6 +151,7 @@ export default function App() {
       window.clearTimeout(boot);
       cancelAnimationFrame(raf);
       exp?.dispose();
+      sound.dispose();
     };
   }, []);
 
@@ -109,6 +159,13 @@ export default function App() {
   useEffect(() => {
     let raf = 0;
     const spectrum = specRef.current?.getContext('2d') ?? null;
+    // Match the spectrum backing store to display density instead of upscaling a 192px bitmap on retina.
+    const specCanvas = specRef.current;
+    if (specCanvas) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      specCanvas.width = Math.round(192 * dpr);
+      specCanvas.height = Math.round(44 * dpr);
+    }
     const loop = () => {
       if (document.hidden) {
         raf = requestAnimationFrame(loop);
@@ -127,6 +184,7 @@ export default function App() {
         el.style.opacity = String(o);
         el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         el.style.transform = `translate3d(0, ${(0.5 - local) * 60}px, 0)`;
+        el.style.setProperty('--lp', String(local));
       });
 
       if (heroRef.current) {
@@ -141,6 +199,7 @@ export default function App() {
         finaleRef.current.style.opacity = String(o);
         finaleRef.current.style.visibility = o < 0.01 ? 'hidden' : 'visible';
         finaleRef.current.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+        if (finaleBtnRef.current) finaleBtnRef.current.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
         finaleRef.current.style.transform = `translate3d(0, ${(1 - o) * 40}px, 0)`;
       }
       if (railRef.current) railRef.current.style.setProperty('--p', String(p));
@@ -186,18 +245,23 @@ export default function App() {
 
   const toggleSound = async () => {
     const s = soundRef.current;
-    if (s.on) {
-      s.disable();
+    try {
+      if (s.on) {
+        s.disable();
+      } else {
+        await s.enable();
+      }
+      setSound(s.on);
+    } catch (e) {
+      console.error(e);
       setSound(false);
-    } else {
-      await s.enable();
-      setSound(true);
     }
   };
 
   return (
     <div className="relative bg-black text-white">
       <canvas ref={canvasRef} className="experience-canvas fixed inset-0" aria-hidden="true" />
+      <div ref={glowRef} className="glow-disc" aria-hidden="true" />
 
       {/* scroll runway */}
       <div className="scroll-runway" aria-hidden="true" />
@@ -205,16 +269,16 @@ export default function App() {
       {/* ---------------- HUD ---------------- */}
       <div className="pointer-events-none fixed inset-0 z-10 select-none">
         {/* top bar */}
-        <header className="absolute inset-x-0 top-0 flex items-start justify-between px-5 pt-5 md:px-9 md:pt-7 mono text-[10px] md:text-[11px] tracking-[0.22em] uppercase">
+        <header className="hud-top absolute inset-x-0 top-0 flex items-start justify-between px-5 pt-5 md:px-9 md:pt-7 mono text-[10px] md:text-[11px] tracking-[0.22em] uppercase">
           <div className="leading-relaxed">
             <div className="text-white/90">The Mechanical Lung</div>
-            <div className="text-white/40">Transmission 01 / Respirator</div>
+            <div className="text-white/60">Transmission 01 / Respirator</div>
           </div>
           <button
             onClick={toggleSound}
             type="button"
             aria-pressed={sound}
-            className="pointer-events-auto group flex min-h-11 items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm transition-transform active:scale-[.98]"
+            className="hud-btn pointer-events-auto group flex min-h-11 items-center gap-3 border border-white/25 bg-black/40 px-3.5 py-2 backdrop-blur-sm"
           >
             <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
@@ -225,75 +289,106 @@ export default function App() {
           </button>
         </header>
 
+        {/* keyboard / screen-reader chapter navigation (revealed on focus) */}
+        <nav aria-label="Chapter navigation" className="absolute inset-x-0 top-0 flex justify-center pt-2">
+          <div className="sr-only focus-within:not-sr-only">
+            <div className="pointer-events-auto flex flex-wrap justify-center gap-2 border border-white/25 bg-black/85 px-3 py-2 backdrop-blur-sm">
+              {NAV_TARGETS.map((t, i) => (
+                <button
+                  key={NAV_LABELS[i]}
+                  type="button"
+                  onClick={() => scrollToProgress(t)}
+                  className="flex min-h-11 items-center px-3 mono text-[10px] tracking-[0.2em] uppercase text-white/85 transition-colors hover:border-white/60 hover:text-white"
+                >
+                  {NAV_LABELS[i]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </nav>
+
         {/* microform columns */}
-        <div className="microform absolute left-2 top-24 bottom-24 hidden md:block" aria-hidden>
+        <div className="microform micro-l absolute bottom-24 top-24 hidden md:block" aria-hidden>
           <div className="microform-inner">{MARQUEE + MARQUEE}</div>
         </div>
-        <div className="microform absolute right-2 top-24 bottom-24 hidden md:block" aria-hidden style={{ ['--dir' as string]: 'reverse' }}>
+        <div className="microform micro-r absolute bottom-24 top-24 hidden md:block" aria-hidden style={{ ['--dir' as string]: 'reverse' }}>
           <div className="microform-inner" style={{ animationDirection: 'reverse' }}>{MARQUEE + MARQUEE}</div>
         </div>
 
-        {/* hero title */}
-        <div ref={heroRef} className={`absolute bottom-[7vh] left-5 md:left-12 will-change-transform ${loaded ? 'is-ready' : ''}`}>
-          <h1 className="hero-title font-display uppercase leading-[0.86] tracking-[-0.005em]">
-            <span className="line"><span style={{ ['--d' as string]: '0s' }}>The</span></span>
-            <span className="line"><span style={{ ['--d' as string]: '0.12s' }}>Mechanical</span></span>
-            <span className="line"><span style={{ ['--d' as string]: '0.24s' }}>Lung</span></span>
-          </h1>
-          <p className="mono mt-5 max-w-sm text-[10px] md:text-[11px] leading-relaxed tracking-[0.18em] uppercase text-white/55">
-            A flight into the respirator. <span className="text-cyan-300">Sound</span> is <span className="text-fuchsia-400">colour</span>, colour is a radio wave.
-          </p>
-        </div>
-        <div ref={cueRef} className="absolute bottom-7 left-1/2 -translate-x-1/2 mono text-[10px] tracking-[0.3em] uppercase text-white/60 flex flex-col items-center gap-2">
-          <span>Scroll to inhale</span>
-          <span className="cue-line" />
-        </div>
+        <main>
+          {/* hero title */}
+          <div ref={heroRef} className={`hero-pos absolute will-change-transform ${loaded ? 'is-ready' : ''}`}>
+            <h1 className="hero-title font-display uppercase leading-[0.86] tracking-[-0.005em]">
+              <span className="line"><span style={{ ['--d' as string]: '0s' }}>The</span></span>
+              <span className="line"><span style={{ ['--d' as string]: '0.12s' }}>Mechanical</span></span>
+              <span className="line"><span style={{ ['--d' as string]: '0.24s' }}>Lung</span></span>
+            </h1>
+            <p className="mono mt-5 max-w-sm text-[10px] md:text-[11px] leading-relaxed tracking-[0.18em] uppercase text-white/70">
+              A flight into the respirator. <span className="text-cyan-300">Sound</span> is <span className="text-fuchsia-400">colour</span>, colour is a radio wave.
+            </p>
+          </div>
+          <div ref={cueRef} className="cue-pos absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 mono text-[10px] tracking-[0.3em] uppercase text-white/75">
+            <span>Scroll to inhale</span>
+            <span className="cue-line" />
+          </div>
 
-        {/* chapters */}
-        {CHAPTERS.map((c, i) => (
-          <div
-            key={c.no}
-            ref={(el) => {
-              chapRefs.current[i] = el;
-            }}
-            className={`absolute top-1/2 -translate-y-1/2 max-w-[88vw] md:max-w-xl will-change-transform ${c.side === 'left' ? 'left-5 md:left-16' : 'right-5 md:right-16 text-right md:items-end'} flex flex-col ${c.side === 'right' ? 'items-end' : 'items-start'}`}
+          {/* chapters */}
+          {CHAPTERS.map((c, i) => (
+            <section
+              key={c.no}
+              ref={(el) => {
+                chapRefs.current[i] = el;
+              }}
+              aria-labelledby={`chap-${c.no}`}
+              className={cn(
+                'absolute top-1/2 flex max-w-[88vw] -translate-y-1/2 flex-col will-change-transform md:max-w-xl',
+                c.side === 'left' ? 'chap-pos-l items-start' : 'chap-pos-r items-end text-right',
+              )}
+              style={{ opacity: 0, visibility: 'hidden' }}
+            >
+              <div className={`mono flex items-center gap-3 text-[11px] tracking-[0.3em] uppercase ${c.accent === 'cy' ? 'text-cyan-300' : 'text-fuchsia-400'}`}>
+                <span className="chap-rule inline-block h-px w-10 bg-current" aria-hidden="true" />
+                <span>{c.no}</span>
+                <span className="text-white/75">{c.kicker}</span>
+              </div>
+              <h2 id={`chap-${c.no}`} className="chap-title font-display uppercase leading-[0.88] mt-4">
+                {c.title.map((t, k) => (
+                  <span key={k} className="block" style={k === 1 ? { WebkitTextStroke: '1.5px rgba(255,255,255,.9)', color: 'transparent' } : undefined}>
+                    {t}
+                  </span>
+                ))}
+              </h2>
+              <p className="mono mt-5 max-w-sm text-[11px] md:text-xs leading-relaxed tracking-wide text-white/80">{c.body}</p>
+            </section>
+          ))}
+
+          {/* finale */}
+          <section
+            ref={finaleRef}
+            aria-labelledby="finale-title"
+            className="finale-pos absolute inset-x-0 flex flex-col items-center text-center will-change-transform"
             style={{ opacity: 0, visibility: 'hidden' }}
           >
-            <div className={`mono flex items-center gap-3 text-[11px] tracking-[0.3em] uppercase ${c.accent === 'cy' ? 'text-cyan-300' : 'text-fuchsia-400'}`}>
-              <span className="inline-block h-px w-10 bg-current" />
-              <span>{c.no}</span>
-              <span className="text-white/60">{c.kicker}</span>
-            </div>
-            <h2 className="chap-title font-display uppercase leading-[0.88] mt-4">
-              {c.title.map((t, k) => (
-                <span key={k} className="block" style={k === 1 ? { WebkitTextStroke: '1.5px rgba(255,255,255,.9)', color: 'transparent' } : undefined}>
-                  {t}
-                </span>
-              ))}
+            <div className="mono text-[11px] tracking-[0.35em] uppercase text-white/70">End of transmission</div>
+            <h2 id="finale-title" className="finale-title font-display uppercase leading-[0.85] mt-3">
+              <span className="grad-sheen">Breathe.</span>
             </h2>
-            <p className="mono mt-5 max-w-sm text-[11px] md:text-xs leading-relaxed tracking-wide text-white/65">{c.body}</p>
-          </div>
-        ))}
+            <p className="mono mt-4 text-[11px] tracking-[0.2em] uppercase text-white/70">The landscape is the sound.</p>
+            <button
+              ref={finaleBtnRef}
+              onClick={() => scrollToProgress(0)}
+              type="button"
+              className="hud-btn pointer-events-auto mt-7 flex min-h-11 items-center border border-white/40 bg-black/40 px-7 py-3 mono text-[11px] tracking-[0.3em] uppercase backdrop-blur-sm"
+            >
+              Re-enter the lung
+            </button>
+          </section>
+        </main>
 
-        {/* finale */}
-        <div ref={finaleRef} className="absolute inset-x-0 bottom-[9vh] flex flex-col items-center text-center will-change-transform" style={{ opacity: 0, visibility: 'hidden' }}>
-          <div className="mono text-[11px] tracking-[0.35em] uppercase text-white/55">End of transmission</div>
-          <h2 className="finale-title font-display uppercase leading-[0.85] mt-3">
-            <span className="grad-text">Breathe.</span>
-          </h2>
-          <p className="mono mt-4 text-[11px] tracking-[0.2em] uppercase text-white/55">The landscape is the sound.</p>
-          <button
-            onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
-            className="pointer-events-auto mt-7 border border-white/40 bg-black/40 px-7 py-3 mono text-[11px] tracking-[0.3em] uppercase backdrop-blur-sm transition-transform active:scale-[.98]"
-          >
-            Re-enter the lung
-          </button>
-        </div>
-
-        {/* readouts */}
-        <div className="absolute bottom-5 right-5 md:bottom-8 md:right-9 flex flex-col items-end gap-3">
-          <canvas ref={specRef} width={192} height={44} className="h-[44px] w-[192px] opacity-90" />
-          <div className="readout mono text-[10px] tracking-[0.2em] uppercase" aria-label="Live flight telemetry">
+        {/* readouts: decorative live telemetry, hidden from assistive tech to avoid chatter */}
+        <div className="telemetry-pos absolute flex flex-col items-end gap-3" aria-hidden="true">
+          <canvas ref={specRef} width={192} height={44} className="h-[44px] w-[192px] opacity-90" aria-hidden="true" />
+          <div className="readout mono text-[10px] tracking-[0.2em] uppercase">
             {['DEPTH', 'FREQ', 'PRESS', 'FLOW'].map((label, i) => (
               <div key={label}><span>{label}</span><b ref={(el) => { readoutsRef.current[i] = el; }}>—</b></div>
             ))}
@@ -301,28 +396,46 @@ export default function App() {
         </div>
 
         {/* progress rail */}
-        <div ref={railRef} className="rail absolute right-3 md:right-5 top-1/2 hidden -translate-y-1/2 md:block">
-          <i className="rail-fill" />
+        <nav ref={railRef} aria-label="Descent progress" className="rail absolute top-1/2 hidden -translate-y-1/2 md:block">
+          <i className="rail-fill" aria-hidden="true" />
           {['0', 'I', 'II', 'III', 'IV', '∞'].map((l, i) => (
-            <span key={l} style={{ top: `${(i / 5) * 100}%` }}>{l}</span>
+            <button
+              key={l}
+              type="button"
+              aria-label={`Go to ${NAV_LABELS[i]}`}
+              onClick={() => scrollToProgress(NAV_TARGETS[i])}
+              className="rail-btn"
+              style={{ top: `${(i / 5) * 100}%` }}
+            >
+              {l}
+            </button>
           ))}
-        </div>
+        </nav>
 
         {/* corner ticks */}
-        <div className="corner left-3 top-3" /><div className="corner right-3 top-3 rotate-90" />
-        <div className="corner left-3 bottom-3 -rotate-90" /><div className="corner right-3 bottom-3 rotate-180" />
+        <div className="corner corner-l corner-t" aria-hidden="true" /><div className="corner corner-r corner-t rotate-90" aria-hidden="true" />
+        <div className="corner corner-l corner-b -rotate-90" aria-hidden="true" /><div className="corner corner-r corner-b rotate-180" aria-hidden="true" />
       </div>
 
       {/* loader */}
       <div className={`loader fixed inset-0 z-50 flex flex-col items-center justify-center bg-black ${loaded ? 'done' : ''}`}>
         {failed ? (
-          <p className="mono text-xs tracking-[0.2em] uppercase text-fuchsia-400">WebGL is required to breathe.</p>
+          <p role="alert" className="mono px-6 text-center text-xs tracking-[0.2em] uppercase text-fuchsia-400">WebGL is required to breathe.</p>
         ) : (
-          <>
-            <div className="font-display text-[22vw] md:text-[12vw] leading-none tabular-nums grad-text">{String(count).padStart(3, '0')}</div>
-            <div className="mono mt-4 text-[10px] tracking-[0.4em] uppercase text-white/60">Pressurising the respirator</div>
-            <div className="mt-5 h-px w-56 bg-white/15"><div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500" style={{ width: `${count}%` }} /></div>
-          </>
+          <div
+            role="progressbar"
+            aria-label="Loading the mechanical lung"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={count}
+            className="flex flex-col items-center"
+          >
+            <div className="font-display text-[22vw] md:text-[12vw] leading-none tabular-nums grad-text" aria-hidden="true">
+              <span key={count} className="loader-count">{String(count).padStart(3, '0')}</span>
+            </div>
+            <div className="mono mt-4 text-[10px] tracking-[0.4em] uppercase text-white/70">Pressurising the respirator</div>
+            <div className="mt-5 h-px w-56 bg-white/15" aria-hidden="true"><div className="h-full bg-gradient-to-r from-cyan-300 to-fuchsia-500" style={{ width: `${count}%` }} /></div>
+          </div>
         )}
       </div>
     </div>

@@ -142,7 +142,7 @@ export function branchTree(
   if (samples.length < 4) return;
   const radii = samples.map((_, i) => radius * (1 - 0.3 * (i / samples.length)));
   out.push(buildRibbedTube(samples, radii, samples.map(() => 0), 0.9, 14, 0.14));
-  const kids = depth > 2 ? 2 : 2;
+  const kids = 2;
   for (let k = 0; k < kids; k++) {
     const at = k === 0 ? Math.floor(samples.length * (0.45 + rnd() * 0.15)) : samples.length - 1;
     const base = samples[at];

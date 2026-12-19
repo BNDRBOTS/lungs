@@ -16,4 +16,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  build: {
+    // Modern engines only: lets the bundler skip legacy transforms for this WebGL2 experience.
+    target: "es2022",
+    sourcemap: false,
+  },
+  server: {
+    host: true,
+    allowedHosts: true,
+  },
+  preview: {
+    host: true,
+    allowedHosts: true,
+  },
 });

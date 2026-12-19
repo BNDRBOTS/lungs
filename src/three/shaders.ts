@@ -241,13 +241,12 @@ export const GradeShader = {
   uniforms: {
     tDiffuse: { value: null as unknown },
     uTime: { value: 0 },
-    uRes: { value: [1, 1] as unknown },
     uAber: { value: 0.02 },
     uFlash: { value: 0 },
   },
   vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes; uniform float uAber; uniform float uFlash;
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uAber; uniform float uFlash;
     varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx)*.1031); p3 += dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
     void main(){

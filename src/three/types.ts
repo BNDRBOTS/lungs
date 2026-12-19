@@ -16,6 +16,10 @@ export interface Bus {
   speed: number;
   ready: boolean;
   bins: number[];
+  /** smoothed pointer parallax -1..1 (set by experience) */
   px: number;
   py: number;
+  /** raw pointer parallax targets -1..1 (set by experience from pointermove) */
+  tx: number;
+  ty: number;
 }
