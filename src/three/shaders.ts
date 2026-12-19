@@ -42,7 +42,7 @@ vec3 lamp(vec3 lp, vec3 lc, vec3 N, vec3 V, vec3 alb, float rough){
   vec3 H = normalize(L+V);
   float spec = pow(max(dot(N,H),0.), mix(90.,12.,rough)) * (1.-rough*.6);
   float att = 1./(1.+d2*0.02);
-  return lc * (alb*diff*3.2 + spec*2.2) * att;
+  return lc * (alb*diff*3.55 + spec*2.2) * att;
 }
 
 void main(){
@@ -75,7 +75,7 @@ void main(){
   alb *= .82 + .36*pit;
   rough = clamp(rough + (pit-.5)*.35, .15, 1.);
 
-  vec3 col = alb * 0.02;
+  vec3 col = alb * 0.045;
   vec3 lc = uCam - uRight*2.4 + uUp*.5;
   vec3 lm = uCam + uRight*2.4 + uUp*.5;
   col += lamp(lc, CY, N, V, alb, rough) * (1.+uBreath*.4);

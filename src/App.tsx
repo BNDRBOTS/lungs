@@ -238,7 +238,7 @@ export default function App() {
           >
             <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
-                <i key={i} className={`block h-3 w-[2px] origin-bottom bg-current ${sound ? 'bar' : ''}`} style={{ transform: sound ? undefined : 'scaleY(.25)', animationDelay: `${i * 0.13}s` }} />
+                <i key={i} className={`block h-3 w-[2px] origin-bottom bg-current ${sound ? 'bar' : ''}`} style={{ transform: sound ? undefined : 'scaleY(.45)', animationDelay: `${i * 0.13}s` }} />
               ))}
             </span>
             <span className="whitespace-nowrap">Sound {sound ? 'On' : 'Off'}</span>

@@ -212,7 +212,7 @@ export class Experience {
         uniforms: { uTime: U.uTime, uAudio: U.uAudio, uBreath: U.uBreath, uAlpha: { value: alpha }, uSize: { value: size }, uDensity: { value: density } },
       });
     const bdMat = ringMat(130, 0.19, 0.1);
-    const flMat = ringMat(260, 0.12, 0.13);
+    const flMat = ringMat(260, 0.12, 0.1);
     this.backdropU = bdMat.uniforms.uAlpha;
     this.floorU = flMat.uniforms.uAlpha;
     const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), bdMat);
@@ -374,7 +374,10 @@ export class Experience {
   };
 
   private tgtA(t: number, out: THREE.Vector3) {
-    const k: [number, number][] = [[0, 8], [0.1, 9], [0.17, 24], [0.22, 38]];
+    // Keys are on the arc-length timeline (getPointAt): by u=0.15 the camera is
+    // at the mouth, so the hero gaze must hand over to the flight tangent early —
+    // otherwise it looks back up at the mouth from inside the airway.
+    const k: [number, number][] = [[0, 8], [0.06, 9], [0.11, 24], [0.15, 38]];
     let y = k[k.length - 1][1];
     for (let i = 0; i < k.length - 1; i++)
       if (t <= k[i + 1][0]) {
@@ -429,7 +432,7 @@ export class Experience {
     const tan = this.curve.getTangentAt(t, this._tan);
     const target = this._target.copy(pos).addScaledVector(tan, 10);
     const hero = this.tgtA(t, this._hero);
-    target.lerp(hero, 1 - smooth(0.2, 0.29, t));
+    target.lerp(hero, 1 - smooth(0.12, 0.19, t));
     target.lerp(this._final, smooth(0.84, 0.98, t));
     const f = this._f.copy(target).sub(pos).normalize();
     const wv = smooth(0.55, 0.92, Math.abs(f.y));
@@ -468,7 +471,7 @@ export class Experience {
     this.statics.forEach((s, i) => (s.l.intensity = s.base * (0.8 + breath * 0.5 + U.uAudio.value * 0.6 + 0.06 * Math.sin(time * 3 + i))));
     const end = smooth(0.9, 1, t);
     this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
-    this.floorU.value = 0.13 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
+    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
     const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
     this.splats.forEach((m) => (m.opacity = 0.26 * sv));
     this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);

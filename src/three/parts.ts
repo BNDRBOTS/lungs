@@ -440,12 +440,13 @@ export function buildMachine(U: Uniforms, excl: Excl, env: THREE.Texture, cableM
     if (!free(c, L * 0.85 + r + 0.2)) continue;
     pistons.push({ c, d: fieldDir(c), L, r });
   }
-  // vertical conduit crown above the trachea
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + rnd() * 0.3;
+  // vertical conduit crown above the trachea — kept short and high so the long
+  // barrels do not dangle into the entry frame as striped poles.
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + rnd() * 0.3;
     if (Math.abs(a - Math.PI / 2) < 0.65) continue; // keep the approach to the mouth clear
     const rad = 7.6 + rnd() * 3.2;
-    pistons.push({ c: new THREE.Vector3(Math.cos(a) * rad, 38 + rnd() * 20, Math.sin(a) * rad), d: new THREE.Vector3(0, 1, 0), L: 12 + rnd() * 16, r: 0.5 + rnd() * 0.7 });
+    pistons.push({ c: new THREE.Vector3(Math.cos(a) * rad, 42 + rnd() * 14, Math.sin(a) * rad), d: new THREE.Vector3(0, 1, 0), L: 8 + rnd() * 10, r: 0.42 + rnd() * 0.5 });
   }
 
   const qa = new THREE.Quaternion();

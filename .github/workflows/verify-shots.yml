@@ -64,7 +64,9 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep 1; done
       - name: Capture viewports and telemetry
         timeout-minutes: 12
-        run: node verification/shoot.mjs
+        # Mobile surface+inhale evidence exists from earlier runs; this pass
+        # re-shoots those two (post gaze-fix) plus all four desktop depths.
+        run: SHOTS_ONLY=desktop,mobile node verification/shoot.mjs
       - name: Commit evidence back to this branch
         if: always()
         run: |

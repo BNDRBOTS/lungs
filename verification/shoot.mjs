@@ -90,7 +90,23 @@ async function waitForLoader(page, errors) {
   }
 }
 
-for (const vp of VIEWPORTS) {
+const ONLY = (process.env.SHOTS_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
+const ACTIVE_VIEWPORTS = ONLY.length ? VIEWPORTS.filter((v) => ONLY.includes(v.name)) : VIEWPORTS;
+if (ONLY.length) log(`SHOTS_ONLY=${ONLY.join(',')} -> ${ACTIVE_VIEWPORTS.map((v) => v.name).join(', ')}`);
+
+/** Raw CDP capture: bypasses puppeteer's screenshot pipeline (font waits etc.),
+ *  which under SwiftShader stretch captures to minutes. */
+async function capture(page, file) {
+  const cdp = await page.createCDPSession();
+  try {
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 68, captureBeyondViewport: false });
+    writeFileSync(file, Buffer.from(data, 'base64'));
+  } finally {
+    await cdp.detach().catch(() => {});
+  }
+}
+
+for (const vp of ACTIVE_VIEWPORTS) {
   log(`viewport ${vp.name} ${vp.width}x${vp.height}`);
   const page = await browser.newPage();
   page.setDefaultTimeout(45000);
@@ -144,7 +160,10 @@ for (const vp of VIEWPORTS) {
     log(`fps=${fps}`);
 
     const overflowPx = [];
-    for (const d of DEPTHS) {
+    // Mobile already has surface+inhale evidence from earlier runs; re-shoot just
+    // those two depths there and spend the run's budget on desktop depths.
+    const depths = vp.name === 'mobile' ? DEPTHS.slice(0, 2) : DEPTHS;
+    for (const d of depths) {
       await page.evaluate((frac) => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         window.scrollTo({ top: frac * max, behavior: 'instant' });
@@ -156,7 +175,7 @@ for (const vp of VIEWPORTS) {
       overflowPx.push(overflow);
       const file = `${OUT}/${vp.name}-${d.label}.jpg`;
       try {
-        await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
+        await capture(page, file);
         log(`shot ${file} overflow=${overflow}px`);
       } catch (e) {
         log(`shot FAILED ${file}: ${e.message}`);
