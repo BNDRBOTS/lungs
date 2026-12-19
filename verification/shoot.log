@@ -155,3 +155,19 @@
 [328.0s] reduced-motion pass
 [404.4s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
 [436.6s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.3s] browser HeadlessChrome/160.0.8195.19
+[0.3s] SHOTS_ONLY=mobile -> mobile
+[0.3s] viewport mobile 390x844
+[0.3s] goto
+[0.5s] loaded, waiting for loader
+[43.3s] shot verification/shots/mobile-surface.jpg overflow=0px
+[48.3s] settled at depth 0.225 after 5s
+[288.4s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[381.1s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[381.1s] settled at depth 0.6175 after 0s
+[406.6s] shot verification/shots/mobile-compression.jpg overflow=0px
+[406.6s] session fps (swiftshader) ≈ 0.9
+[406.7s] reduced-motion pass
+[473.6s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[511.3s] DONE failures=0
