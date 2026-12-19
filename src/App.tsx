@@ -15,10 +15,13 @@ interface Chapter {
   accent: 'cy' | 'mg';
 }
 
+/** Piston count in the visitor's locale (2,100 in en-US) — the only formatted number on the page. */
+const PISTON_COUNT = new Intl.NumberFormat(undefined, { style: 'decimal' }).format(2100);
+
 const CHAPTERS: Chapter[] = [
   { from: 0.15, to: 0.3, no: 'I', kicker: 'Inhale', title: ['ENTER', 'THE AIRWAY'], body: 'Sixty metres of ribbed steel. The first breath arrives as a pressure wave — and for the first time you can see it.', side: 'left', accent: 'cy' },
   { from: 0.37, to: 0.5, no: 'II', kicker: 'Carina', title: ['ONE SIGNAL.', 'TWO CHANNELS.'], body: 'The windpipe forks. Left channel runs cyan, right channel runs magenta. Every colour here is a radio wave.', side: 'right', accent: 'mg' },
-  { from: 0.545, to: 0.69, no: 'III', kicker: 'Compression', title: ['2,100', 'PISTONS'], body: 'Every piston is a transducer. Every stroke is a frequency. The cage opens and the machine breathes around you.', side: 'left', accent: 'cy' },
+  { from: 0.545, to: 0.69, no: 'III', kicker: 'Compression', title: [PISTON_COUNT, 'PISTONS'], body: 'Every piston is a transducer. Every stroke is a frequency. The cage opens and the machine breathes around you.', side: 'left', accent: 'cy' },
   { from: 0.72, to: 0.84, no: 'IV', kicker: 'Exhale', title: ['FALL THROUGH', 'THE BASE'], body: 'Oil, rust and signal drip from the floor of the lung into the open spectrum below.', side: 'right', accent: 'mg' },
 ];
 

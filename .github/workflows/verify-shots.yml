@@ -1,0 +1,46 @@
+name: verify-shots
+
+# Manual only. Runs the real production build in headless Chromium (WebGL via
+# SwiftShader), captures phone/tablet/desktop frames at several scroll depths
+# plus console/overflow/perf telemetry, and commits the evidence back to the
+# branch it was dispatched from (verification/shots/, verification/metrics.json).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install app dependencies (locked)
+        run: npm ci
+      - name: Install browser harness (runner-only, not saved to package.json)
+        run: npm i --no-save puppeteer puppeteer-core
+      - name: Resolve Chromium path
+        run: echo "CHROME_PATH=$(node -p "require('puppeteer').executablePath()")" >> "$GITHUB_ENV"
+      - name: Build production bundle
+        run: npm run build
+      - name: Serve preview
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep 1; done
+      - name: Capture viewports and telemetry
+        run: node verification/shoot.mjs
+      - name: Commit evidence back to this branch
+        if: always()
+        run: |
+          git config user.name "arena-verification[bot]"
+          git config user.email "arena-verification@users.noreply.github.com"
+          git add verification/shots verification/metrics.json
+          if git diff --cached --quiet; then echo "No evidence files to commit."; exit 0; fi
+          git commit -m "verification: headless viewport screenshots + telemetry"
+          git push origin "HEAD:${{ github.ref_name }}"

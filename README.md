@@ -1,45 +1,51 @@
 # The Mechanical Lung
 
-A scroll-driven WebGL experience: descend through a mechanical respirator as its sound becomes colour and radio-wave signals. Audio is optional; the visual flight requires a browser with WebGL2 support.
+Scroll down, and you fall through a machine that breathes. You start outside a huge steel respirator, pass into its airway, watch the windpipe fork into two colour channels, drop past two thousand pistons, and come out the bottom into a landscape made of radio waves. Sound is colour here, and colour is a radio wave — if you turn the sound on, what you hear and what you see are the same signal.
 
-## Run locally
+It is a short, quiet trip. There is nothing to win and nowhere to get lost. Just scroll, breathe along with it, and at the end choose **Re-enter the lung** if you want to go again.
 
-Requirements: Node.js 20.19+ or 22.12+ (see `engines` in `package.json`).
+## Run it
+
+You need Node.js 20.19 or newer (22 works too). Then:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. To create and serve the production build:
+Open the address Vite prints in your terminal. That is the whole setup — no keys, no accounts, no build step to babysit.
+
+To see the exact page visitors get, make the production version:
 
 ```sh
 npm run build
 npm run preview
 ```
 
-The production build is a single HTML file (`dist/index.html`) with its JavaScript and CSS inlined by `vite-plugin-singlefile`, plus `dist/og.jpg` for social cards.
+The build produces one self-contained `index.html` (plus `og.jpg` for link previews). You can drop that file on any static host and it just runs.
 
-## Verify
+Before you ship a change, run the full check:
 
 ```sh
-npm run verify   # tsc --noEmit + eslint + vite build
-npm run typecheck
-npm run lint
+npm run verify
 ```
 
-## Controls
+That runs the type checker, the linter, and the production build, in that order.
 
-- Scroll to travel through the respirator (the page is one long descent; chapters I–IV appear in sequence).
-- Use **Sound On/Off** to enable or disable generated audio. Browsers require a user gesture before audio can start.
-- Use the **progress rail** (right edge, desktop) or tab to the chapter navigation to jump between transmissions.
-- Choose **Re-enter the lung** at the end to return to the opening.
+## How to move through it
 
-If WebGL is unavailable, the experience reports that requirement rather than presenting a functioning 3D scene. With JavaScript disabled, a static summary of the descent is shown instead.
+- **Scroll** to travel. Scrolling is the only steering wheel — slow down and the machine slows with you.
+- **Sound on/off** (top right) starts or stops the generated audio: a low drone, breathing noise, distant pistons. Your browser only allows sound after you tap the button, which is why it starts off.
+- **The thin line on the right edge** (desktop) jumps you between the four chapters. Keyboard and screen-reader users get the same jumps by tabbing to the chapter menu.
+- **Re-enter the lung** at the end takes you back to the top.
 
-## Notes on the build
+If your browser cannot do WebGL2, the page says so plainly instead of showing a broken scene. With JavaScript switched off entirely, you get a short written summary of the descent.
 
-- Stack: React 19, Three.js, Vite, Tailwind CSS 4. Dependencies are locked in `package-lock.json`; `@types/*` are dev-only.
-- Major-version-bumping Vite/TypeScript was deliberately deferred: the current majors build cleanly with zero vulnerabilities, and the single-file plugin is the constraint that matters for this deployment shape.
-- SEO: canonical and OpenGraph URLs are resolved to absolute form at runtime against the serving origin (`src/main.tsx`) because a static root-relative canonical is consumed as a bundler asset. Once a production domain is known, the same absolute URLs can be baked into `index.html` statically.
-- Motion: `prefers-reduced-motion` freezes the WebGL breath/rotation, disables parallax and glow effects, and makes programmatic scrolling instant. Live telemetry readouts are decorative and hidden from assistive technologies.
+## Details worth knowing
+
+- Everything is generated in your browser: the machine, the sound, the radio-wave landscape. There are no video files and no audio files to download.
+- Motion respects your settings. If your system asks for reduced motion, the camera stops bobbing and swaying, jumps go straight to their spot, and effects that move for their own sake switch off.
+- Pinch zoom stays on purpose. The chapter text matters, and people who need to zoom in to read it should be able to. The 3D view adapts to whatever size your window ends up.
+- The page ships with security headers for Vercel in `vercel.json` (content policy, HTTPS enforcement, framing denied, camera/microphone/location switched off). One honest footnote: because the build inlines its script into the single HTML file, the content policy has to allow inline script. Everything else is locked down.
+- Real-browser captures live in `verification/shots/` with measurements in `verification/metrics.json`. They are reproducible: dispatch the **verify-shots** workflow from the Actions tab, or run `node verification/shoot.mjs` locally with a browser of your own (see the note at the top of that file).
+- The social preview image is `public/og.jpg`. If you ever know the final web address, you can write the full address into the `og:url` and `og:image` lines in `index.html`; until then the page fills in its own address when it loads.
