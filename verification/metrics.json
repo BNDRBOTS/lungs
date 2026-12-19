@@ -1,14 +1,14 @@
 {
   "base": "http://127.0.0.1:4173",
   "browser": "HeadlessChrome/160.0.8195.19",
-  "generatedAt": "2026-12-19T20:13:40.608Z",
+  "generatedAt": "2026-12-19T20:25:12.502Z",
   "viewports": [
     {
       "name": "mobile",
       "width": 390,
       "height": 844,
-      "fps": 0.6,
-      "lcpMs": 50980,
+      "fps": 0.5,
+      "lcpMs": 68680,
       "cls": 0.2994,
       "overflowPx": [
         0,
@@ -19,9 +19,7 @@
   ],
   "reducedMotion": {
     "glowDisplay": "none",
-    "heroTransform": "matrix(1, 0, 0, 1, 0, 156.647)",
-    "errors": [
-      "loader never finished"
-    ]
+    "heroTransform": "matrix(1, 0, 0, 1, 0, 0)",
+    "errors": []
   }
 }

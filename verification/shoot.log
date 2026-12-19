@@ -97,3 +97,17 @@
 [599.4s] WARN loader never finished within 60s (pumping frames)
 [606.3s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 156.647) errors=1
 [610.5s] DONE failures=1
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.3s] browser HeadlessChrome/160.0.8195.19
+[0.3s] SHOTS_ONLY=mobile -> mobile
+[0.3s] viewport mobile 390x844
+[0.4s] goto
+[0.5s] loaded, waiting for loader
+[58.7s] shot verification/shots/mobile-surface.jpg overflow=0px
+[65.7s] settled at depth 0.225 after 7s
+[305.8s] screencast capture failed (screencast frame timeout); falling back to page.screenshot
+[611.8s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[611.8s] session fps (swiftshader) ≈ 0.5
+[611.8s] reduced-motion pass
+[686.4s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[778.2s] DONE failures=0
