@@ -63,6 +63,7 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep 1; done
       - name: Capture viewports and telemetry
+        timeout-minutes: 12
         run: node verification/shoot.mjs
       - name: Commit evidence back to this branch
         if: always()
@@ -70,7 +71,8 @@ jobs:
           git config user.name "arena-verification[bot]"
           git config user.email "arena-verification@users.noreply.github.com"
           mkdir -p verification/shots
-          git add verification/shots verification/metrics.json verification/diagnostics.txt || true
+          touch verification/shots/.gitkeep
+          git add verification
           if git diff --cached --quiet; then echo "No evidence files to commit."; exit 0; fi
           git commit -m "verification: headless viewport screenshots + telemetry"
           git push origin "HEAD:${{ github.ref_name }}"

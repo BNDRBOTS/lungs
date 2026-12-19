@@ -1,16 +1,31 @@
 // Headless verification harness: real Chromium, real WebGL (SwiftShader),
 // phone / tablet / desktop viewports, scroll-depth captures, overflow +
-// console-error + LCP/CLS/FPS telemetry. Writes verification/shots/*.jpg
-// and verification/metrics.json.
+// console-error + LCP/CLS/FPS telemetry. Writes verification/shots/*.jpg,
+// verification/metrics.json and a progress trail in verification/shoot.log
+// (flushed continuously, so even a killed run leaves evidence of where).
 //
 // Local one-time deps:  npm i --no-save puppeteer-core @sparticuz/chromium
-// CI deps (see .github/workflows/verify-shots.yml): puppeteer (full) is
-// installed there and its Chrome path is passed via CHROME_PATH.
-import { mkdir, writeFile } from 'node:fs/promises';
+// CI deps (see .github/workflows/verify-shots.yml): chrome-headless-shell is
+// installed there and its path passed via CHROME_PATH.
+//
+// Note on headless-shell frame production: requestAnimationFrame only ticks
+// when a frame is drawn, so this harness "pumps" frames with discarded
+// 16x16 screenshots while waiting. Without pumping, the app's own
+// animation loop (and any rAF-based wait) starves and nothing ever renders.
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
 const BASE = process.env.SHOTS_BASE || 'http://127.0.0.1:4173';
 const OUT = 'verification/shots';
+mkdirSync(OUT, { recursive: true });
+const T0 = Date.now();
+function log(msg) {
+  const line = `[${((Date.now() - T0) / 1000).toFixed(1)}s] ${msg}`;
+  console.log(line);
+  try { appendFileSync('verification/shoot.log', line + '\n'); } catch { /* best effort */ }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 const DEPTHS = [
   { label: 'surface', at: 0 },
   { label: 'inhale', at: 0.225 },
@@ -28,97 +43,155 @@ if (!executablePath) {
   const chromium = (await import('@sparticuz/chromium')).default;
   executablePath = await chromium.executablePath();
 }
-
+log(`launching ${executablePath}`);
 const browser = await puppeteer.launch({
   executablePath,
   headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: [
+    '--no-sandbox', '--disable-dev-shm-usage',
+    '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+    '--run-all-compositor-stages-before-draw', '--disable-threaded-animation',
+  ],
 });
-await mkdir(OUT, { recursive: true });
+log(`browser ${await browser.version()}`);
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const metrics = { base: BASE, browser: await browser.version(), generatedAt: new Date().toISOString(), viewports: [] };
+const saveMetrics = () => { try { writeFileSync('verification/metrics.json', JSON.stringify(metrics, null, 2)); } catch { /* best effort */ } };
 let failures = 0;
 
-async function shootDepth(page, vp, pathSuffix, sink) {
-  for (const d of DEPTHS) {
-    await page.evaluate((frac) => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      window.scrollTo({ top: frac * max, behavior: 'instant' });
-    }, d.at);
-    await sleep(1900); // camera smoothing (exp 4.6/s) settles in ~1s; swiftshader needs headroom
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    const file = `${OUT}/${vp}-${d.label}${pathSuffix}.jpg`;
-    await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
-    console.log(`shot ${file} overflow=${overflow}px`);
-    if (overflow > 1) failures++;
-    if (pathSuffix === '') sink.push(overflow);
+function startPump(page) {
+  let busy = false;
+  const id = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try { await page.screenshot({ clip: { x: 0, y: 0, width: 16, height: 16 } }); } catch { /* page gone */ }
+    busy = false;
+  }, 350);
+  return () => clearInterval(id);
+}
+
+async function waitForLoader(page, errors) {
+  const stop = startPump(page);
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('.loader')?.classList.contains('done'),
+      { timeout: 60000, polling: 400 },
+    );
+  } catch {
+    errors.push('loader never finished');
+    log('WARN loader never finished within 60s (pumping frames)');
+  } finally {
+    stop();
   }
 }
 
 for (const vp of VIEWPORTS) {
+  log(`viewport ${vp.name} ${vp.width}x${vp.height}`);
   const page = await browser.newPage();
+  page.setDefaultTimeout(45000);
   const errors = [];
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
-  await page.setViewport(vp);
-  await page.evaluateOnNewDocument(() => {
-    window.__lcp = 0;
-    window.__cls = 0;
-    try {
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) if (e.startTime > window.__lcp) window.__lcp = e.startTime;
-      }).observe({ type: 'largest-contentful-paint', buffered: true });
-      let cls = 0;
-      new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) if (!e.hadRecentInput) cls += e.value;
-      }).observe({ type: 'layout-shift', buffered: true });
-      Object.defineProperty(window, '__cls', { get: () => cls });
-    } catch { /* metrics are best-effort in odd engines */ }
-  });
-  await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('.loader')?.classList.contains('done'), { timeout: 45000 }).catch(() => errors.push('loader never finished'));
-  await Promise.race([page.evaluate(() => document.fonts.ready), sleep(6000)]);
+  page.on('pageerror', (e) => { errors.push(`pageerror: ${e.message}`); log(`pageerror: ${e.message}`); });
+  page.on('console', (m) => { if (m.type() === 'error') { errors.push(`console: ${m.text()}`); log(`console error: ${m.text()}`); } });
+  try {
+    await page.setViewport(vp);
+    await page.evaluateOnNewDocument(() => {
+      window.__lcp = 0;
+      window.__clsValue = 0;
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) if (e.startTime > window.__lcp) window.__lcp = e.startTime;
+        }).observe({ type: 'largest-contentful-paint', buffered: true });
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) if (!e.hadRecentInput) window.__clsValue += e.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      } catch { /* metrics best-effort */ }
+    });
+    log('goto');
+    await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
+    log('loaded, waiting for loader');
+    await waitForLoader(page, errors);
+    await Promise.race([page.evaluate(() => document.fonts.ready), sleep(6000)]);
 
-  const fps = await page.evaluate(() => new Promise((resolve) => {
-    let frames = 0;
-    const t0 = performance.now();
-    const tick = () => {
-      frames++;
-      if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
-      else resolve(Math.round((frames / (performance.now() - t0)) * 1000));
-    };
-    requestAnimationFrame(tick);
-  }));
-  const depthOverflow = [];
-  await shootDepth(page, vp.name, '', depthOverflow);
-  const perf = await page.evaluate(() => ({ lcp: Math.round(window.__lcp || 0), cls: Number((window.__cls || 0).toFixed(4)) }));
-  metrics.viewports.push({ ...vp, fps, ...perf, overflowPx: depthOverflow, errors });
-  console.log(`${vp.name}: fps=${fps} lcp=${perf.lcp}ms cls=${perf.cls} errors=${errors.length}`);
-  if (errors.length) failures += errors.length;
-  await page.close();
+    // FPS over 2.5s of rAF while pumping frames from the Node side.
+    let fps = -1;
+    {
+      const stop = startPump(page);
+      try {
+        fps = await Promise.race([
+          page.evaluate(() => new Promise((resolve) => {
+            let frames = 0;
+            const t0 = performance.now();
+            const tick = () => {
+              frames++;
+              if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+              else resolve(Math.round((frames / (performance.now() - t0)) * 1000));
+            };
+            requestAnimationFrame(tick);
+          })),
+          sleep(10000).then(() => -1),
+        ]);
+      } catch (e) {
+        errors.push(`fps probe: ${e.message}`);
+      } finally {
+        stop();
+      }
+    }
+    log(`fps=${fps}`);
+
+    const overflowPx = [];
+    for (const d of DEPTHS) {
+      await page.evaluate((frac) => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollTo({ top: frac * max, behavior: 'instant' });
+      }, d.at);
+      const stop = startPump(page);
+      await sleep(1700);
+      stop();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => -1);
+      overflowPx.push(overflow);
+      const file = `${OUT}/${vp.name}-${d.label}.jpg`;
+      await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
+      log(`shot ${file} overflow=${overflow}px`);
+      if (overflow > 1) failures++;
+    }
+    const perf = await page.evaluate(() => ({ lcp: Math.round(window.__lcp || 0), cls: Number((window.__clsValue || 0).toFixed(4)) })).catch(() => ({ lcp: -1, cls: -1 }));
+    metrics.viewports.push({ name: vp.name, width: vp.width, height: vp.height, fps, lcpMs: perf.lcp, cls: perf.cls, overflowPx, errors });
+    saveMetrics();
+    if (errors.length) failures += errors.length;
+  } catch (e) {
+    log(`ERROR viewport ${vp.name}: ${e.message}`);
+    errors.push(`harness: ${e.message}`);
+    metrics.viewports.push({ name: vp.name, width: vp.width, height: vp.height, errors });
+    saveMetrics();
+    failures++;
+  }
+  await page.close().catch(() => {});
 }
 
-// Reduced-motion functional pass (desktop): glow must vanish, hero lines must not be offset.
-{
+// Reduced-motion functional pass: glow must vanish, hero lines must sit at rest.
+try {
+  log('reduced-motion pass');
   const page = await browser.newPage();
+  page.setDefaultTimeout(45000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewport(VIEWPORTS[2]);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.goto(BASE, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => document.querySelector('.loader')?.classList.contains('done'), { timeout: 45000 }).catch(() => errors.push('loader never finished'));
+  await waitForLoader(page, errors);
   const rm = await page.evaluate(() => ({
     glowDisplay: getComputedStyle(document.querySelector('.glow-disc')).display,
     heroTransform: getComputedStyle(document.querySelector('.hero-title .line > span')).transform,
   }));
   metrics.reducedMotion = { ...rm, errors };
-  console.log(`reduced-motion: glow=${rm.glowDisplay} heroTransform=${rm.heroTransform} errors=${errors.length}`);
+  log(`reduced-motion glow=${rm.glowDisplay} heroTransform=${rm.heroTransform} errors=${errors.length}`);
   if (rm.glowDisplay !== 'none' || errors.length) failures++;
-  await page.close();
+  await page.close().catch(() => {});
+} catch (e) {
+  log(`ERROR reduced-motion pass: ${e.message}`);
+  failures++;
 }
-
-await writeFile('verification/metrics.json', JSON.stringify(metrics, null, 2));
+saveMetrics();
 await browser.close();
-console.log(`DONE failures=${failures}`);
+log(`DONE failures=${failures}`);
 process.exit(failures ? 1 : 0);
