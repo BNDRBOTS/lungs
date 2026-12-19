@@ -48,3 +48,23 @@
 [538.1s] reduced-motion pass
 [626.9s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
 [661.0s] DONE failures=0
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] SHOTS_ONLY=desktop,mobile -> mobile, desktop
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.4s] loaded, waiting for loader
+[44.9s] shot verification/shots/mobile-surface.jpg overflow=0px
+[48.9s] settled at depth 0.225 after 4s
+[243.0s] shot verification/shots/mobile-inhale.jpg overflow=0px
+[243.0s] session fps (swiftshader) ≈ 1.5
+[243.0s] viewport desktop 1440x900
+[250.0s] goto
+[250.0s] loaded, waiting for loader
+[310.0s] WARN loader never finished within 60s (pumping frames)
+[343.7s] shot verification/shots/desktop-surface.jpg overflow=0px
+[643.7s] WARN depth 0.225 never settled within 300s (hero still up)
+[723.6s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[1023.6s] WARN depth 0.6175 never settled within 300s (hero still up)
+[1168.0s] shot verification/shots/desktop-compression.jpg overflow=0px
+[1468.0s] WARN depth 0.97 never settled within 300s (hero still up)
