@@ -1,50 +1,18 @@
 {
   "base": "http://127.0.0.1:4173",
   "browser": "HeadlessChrome/160.0.8195.19",
-  "generatedAt": "2026-12-19T20:51:50.827Z",
+  "generatedAt": "2026-12-19T22:04:25.421Z",
   "viewports": [
     {
       "name": "mobile",
       "width": 390,
       "height": 844,
-      "fps": 0.6,
-      "lcpMs": 47196,
-      "cls": 0.2994,
-      "clsSources": [
-        {
-          "value": 0.299,
-          "start": 43900,
-          "sources": [
-            {
-              "node": "DIV.hero-pos absolute will-change-transform is-ready",
-              "prev": {},
-              "cur": {}
-            },
-            {
-              "node": "BUTTON.hud-btn pointer-events-auto group flex min-h-11 items-center",
-              "prev": {},
-              "cur": {}
-            },
-            {
-              "node": "DIV.cue-pos absolute left-1/2 flex -translate-x-1/2 flex-col ite",
-              "prev": {},
-              "cur": {}
-            }
-          ]
-        },
-        {
-          "value": 0.0004,
-          "start": 8689,
-          "sources": [
-            {
-              "node": "DIV.font-display text-[22vw] md:text-[12vw] leading-none tabular",
-              "prev": {},
-              "cur": {}
-            }
-          ]
-        }
-      ],
+      "fps": 1.2,
+      "lcpMs": 315744,
+      "cls": 0,
+      "clsSources": [],
       "overflowPx": [
+        0,
         0,
         0
       ],
