@@ -374,10 +374,9 @@ export class Experience {
   };
 
   private tgtA(t: number, out: THREE.Vector3) {
-    // Keys are on the arc-length timeline (getPointAt): by u=0.15 the camera is
-    // at the mouth, so the hero gaze must hand over to the flight tangent early —
-    // otherwise it looks back up at the mouth from inside the airway.
-    const k: [number, number][] = [[0, 8], [0.06, 9], [0.11, 24], [0.15, 38]];
+    // Keys are on the remapped arc timeline (u = t^1.6 in frame()), which
+    // restores the original parametric pacing the windows below were tuned for.
+    const k: [number, number][] = [[0, 8], [0.1, 9], [0.17, 24], [0.22, 38]];
     let y = k[k.length - 1][1];
     for (let i = 0; i < k.length - 1; i++)
       if (t <= k[i + 1][0]) {
@@ -400,6 +399,12 @@ export class Experience {
     const prev = this.smoothed;
     this.smoothed += (bus.target - this.smoothed) * (1 - Math.exp(-dt * 4.6));
     const t = clamp(this.smoothed, 0, 1) * 0.9999;
+    // Pacing remap onto the arc-length curve: u = t^1.6 spends the early scroll
+    // on the exterior approach and entry (where chapters I-II are staged), then
+    // lets the fall through the base accelerate. Without it, arc-length travel
+    // puts Chapter I deep inside a black bore. All flight windows below use u;
+    // audio mapping keeps the raw scroll t.
+    const u = Math.pow(t, 1.6);
     const speed = Math.abs(this.smoothed - prev) / Math.max(dt, 1e-3);
     const response = 1 - Math.exp(-dt * 6);
     bus.speed += (speed - bus.speed) * response;
@@ -428,20 +433,20 @@ export class Experience {
     // camera flight (scratch vectors: no per-frame allocation in the hot loop).
     // Arc-length parameterization: constant travel speed along the curve instead
     // of parametric surges and stalls through the control points.
-    const pos = this.curve.getPointAt(t, this._pos);
-    const tan = this.curve.getTangentAt(t, this._tan);
+    const pos = this.curve.getPointAt(u, this._pos);
+    const tan = this.curve.getTangentAt(u, this._tan);
     const target = this._target.copy(pos).addScaledVector(tan, 10);
-    const hero = this.tgtA(t, this._hero);
-    target.lerp(hero, 1 - smooth(0.12, 0.19, t));
-    target.lerp(this._final, smooth(0.84, 0.98, t));
+    const hero = this.tgtA(u, this._hero);
+    target.lerp(hero, 1 - smooth(0.2, 0.29, u));
+    target.lerp(this._final, smooth(0.84, 0.98, u));
     const f = this._f.copy(target).sub(pos).normalize();
     const wv = smooth(0.55, 0.92, Math.abs(f.y));
-    const spin = 0.5 * smooth(0.3, 0.5, t) + (Math.PI - 0.5) * smooth(0.66, 0.86, t);
+    const spin = 0.5 * smooth(0.3, 0.5, u) + (Math.PI - 0.5) * smooth(0.66, 0.86, u);
     const hv = this._hv.set(-Math.sin(spin), 0, -Math.cos(spin));
     camera.up.set(0, 1 - wv, 0).addScaledVector(hv, wv).normalize();
     camera.position.copy(pos);
     if (!this.reducedMotion) {
-      camera.position.y += Math.sin(time * 0.6) * 0.035 * (1 - smooth(0.2, 0.3, t));
+      camera.position.y += Math.sin(time * 0.6) * 0.035 * (1 - smooth(0.2, 0.3, u));
     }
     // Damp the gaze itself: in tight bends the raw target whips around; an eased
     // look vector turns a corner the way a head would — continuously, never snapping.
@@ -449,7 +454,7 @@ export class Experience {
     camera.lookAt(this._look);
     camera.rotateY(this.reducedMotion ? 0 : -bus.px * 0.05);
     camera.rotateX(this.reducedMotion ? 0 : -bus.py * 0.035);
-    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.007 + bus.px * 0.012 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, t));
+    camera.rotateZ(this.reducedMotion ? 0 : Math.sin(time * 0.31) * 0.007 + bus.px * 0.012 + 0.03 * Math.sin(this.smoothed * 14) * smooth(0.25, 0.5, u));
 
     const aspect = camera.aspect;
     const baseFov = aspect < 1 ? 38 + (1 - aspect) * 46 : 38;
@@ -469,12 +474,12 @@ export class Experience {
     this.lightC.intensity = 240 * pulse;
     this.lightM.intensity = 240 * pulse;
     this.statics.forEach((s, i) => (s.l.intensity = s.base * (0.8 + breath * 0.5 + U.uAudio.value * 0.6 + 0.06 * Math.sin(time * 3 + i))));
-    const end = smooth(0.9, 1, t);
-    this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, t));
-    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, t), 0.2 * end);
-    const sv = Math.max(1 - smooth(0.12, 0.24, t), 0.3 * end);
+    const end = smooth(0.9, 1, u);
+    this.backdropU.value = 0.1 * (1 - smooth(0.1, 0.22, u));
+    this.floorU.value = 0.1 * Math.max(1 - smooth(0.12, 0.3, u), 0.2 * end);
+    const sv = Math.max(1 - smooth(0.12, 0.24, u), 0.3 * end);
     this.splats.forEach((m) => (m.opacity = 0.26 * sv));
-    this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, t);
+    this.terrainVis.value = 0.2 + 0.8 * smooth(0.55, 0.82, u);
 
     // post
     this.bloom.strength = 0.38 + U.uAudio.value * 0.3 + breath * 0.06;

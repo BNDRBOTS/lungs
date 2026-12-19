@@ -372,7 +372,7 @@ export default function App() {
               <span key={count} className="loader-count">{String(count).padStart(3, '0')}</span>
             </div>
             <div className="mono mt-4 text-[10px] tracking-[0.4em] uppercase text-white/70">Pressurising the respirator</div>
-            <div className="mt-5 h-px w-56 bg-white/15" aria-hidden="true"><div className="h-full bg-gradient-to-r from-[#8fd0d8] to-[#e87aa2]" style={{ width: `${count}%` }} /></div>
+            <div className="mt-5 h-px w-56 bg-white/15" aria-hidden="true"><div className="h-full w-full origin-left bg-gradient-to-r from-[#8fd0d8] to-[#e87aa2]" style={{ transform: `scaleX(${count / 100})` }} /></div>
           </div>
         )}
       </div>

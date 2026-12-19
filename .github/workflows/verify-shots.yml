@@ -64,10 +64,12 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break || sleep 1; done
       - name: Capture viewports and telemetry
         timeout-minutes: 25
-        # Prior desktop captures froze at the surface (fixed sleeps vs ~1fps
-        # SwiftShader travel). This pass waits for observable settle per depth:
-        # all four desktop depths plus mobile surface+inhale (post gaze-fix).
-        run: SHOTS_ONLY=desktop,mobile node verification/shoot.mjs
+        # Desktop-resolution frames starve under SwiftShader (the camera cannot
+        # travel within any sane budget), so depth photography happens at mobile
+        # size where frames tick; desktop is covered at the surface plus
+        # per-depth overflow/layout metrics. This pass re-shoots mobile
+        # surface+inhale after the pacing remap (u = t^1.6).
+        run: SHOTS_ONLY=mobile node verification/shoot.mjs
       - name: Commit evidence back to this branch
         if: always()
         run: |
