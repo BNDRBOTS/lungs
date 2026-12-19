@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Anton", "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --cy: #19e6ff;
+  --mg: #ff2bd1;
+}
+
+html {
+  background: #000;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  margin: 0;
+  background: #000;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* --- hero ---------------------------------------------------------- */
+.hero-title {
+  font-size: clamp(3.4rem, 11.5vw, 11.5rem);
+  text-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+}
+.hero-title .line {
+  display: block;
+  overflow: hidden;
+  padding-top: 0.04em;
+}
+.hero-title .line > span {
+  display: block;
+  transform: translateY(110%);
+}
+.is-ready .hero-title .line > span {
+  animation: rise 1.2s cubic-bezier(0.2, 0.9, 0.1, 1) forwards;
+  animation-delay: var(--d);
+}
+@keyframes rise {
+  to {
+    transform: translateY(0);
+  }
+}
+
+.chap-title {
+  font-size: clamp(2.8rem, 8.2vw, 8rem);
+  text-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+}
+.finale-title {
+  font-size: clamp(4rem, 13vw, 13rem);
+}
+.grad-text {
+  background: linear-gradient(100deg, var(--cy) 0%, #ffffff 48%, var(--mg) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- scroll cue ------------------------------------------------------ */
+.cue-line {
+  display: block;
+  width: 1px;
+  height: 46px;
+  background: linear-gradient(to bottom, var(--cy), transparent);
+  transform-origin: top;
+  animation: cue 2s ease-in-out infinite;
+}
+@keyframes cue {
+  0% {
+    transform: scaleY(0);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* --- sound bars -------------------------------------------------------- */
+.bar {
+  animation: bars 0.9s ease-in-out infinite alternate;
+}
+@keyframes bars {
+  from {
+    height: 3px;
+  }
+  to {
+    height: 12px;
+  }
+}
+
+/* --- microform text columns -------------------------------------------- */
+.microform {
+  width: 10px;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  line-height: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.28);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent);
+}
+.microform-inner {
+  white-space: nowrap;
+  animation: crawl 160s linear infinite;
+}
+@keyframes crawl {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* --- readout ---------------------------------------------------------- */
+.readout > div {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  min-width: 192px;
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1.7;
+}
+.readout b {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- rail -------------------------------------------------------------- */
+.rail {
+  --p: 0;
+  height: 36vh;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.rail-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: calc(var(--p) * 100%);
+  background: linear-gradient(to bottom, var(--cy), var(--mg));
+  box-shadow: 0 0 10px var(--mg);
+}
+.rail span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* --- corners ------------------------------------------------------------ */
+.corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+/* --- loader -------------------------------------------------------------- */
+.loader {
+  transition: opacity 1.1s ease 0.1s, visibility 0s linear 1.3s;
+}
+.loader.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--mg);
+  color: #000;
+}
