@@ -39,9 +39,23 @@ jobs:
       - name: Install app dependencies (locked)
         run: npm ci
       - name: Install browser harness (runner-only, not saved to package.json)
-        run: npm i --no-save puppeteer puppeteer-core
-      - name: Resolve Chromium path
-        run: echo "CHROME_PATH=$(node -p "require('puppeteer').executablePath()")" >> "$GITHUB_ENV"
+        run: npm i --no-save puppeteer-core
+      - name: Install Chromium system libraries and headless shell
+        run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq libnspr4 libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2t64 libasound2 2>/dev/null || sudo apt-get install -y libnspr4 libnss3 libgbm1 libasound2t64 libasound2 || true
+          npx --yes puppeteer browsers install chrome-headless-shell --path "$RUNNER_TEMP/chrome" > /tmp/chrome-install.txt 2>&1 || true
+          CHROME_PATH=$(find "$RUNNER_TEMP/chrome" -type f -name chrome-headless-shell 2>/dev/null | head -1)
+          {
+            echo "date: $(date -u +%FT%TZ)"
+            echo "chrome_path: ${CHROME_PATH:-NOT-FOUND}"
+            echo "install log tail:"; tail -5 /tmp/chrome-install.txt
+            if [ -n "$CHROME_PATH" ]; then "$CHROME_PATH" --version || echo "version probe FAILED"; fi
+            echo "node: $(node -v)  npm: $(npm -v)"
+          } > verification/diagnostics.txt
+          cat verification/diagnostics.txt
+          test -n "$CHROME_PATH"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
       - name: Build production bundle
         run: npm run build
       - name: Serve preview
@@ -55,7 +69,8 @@ jobs:
         run: |
           git config user.name "arena-verification[bot]"
           git config user.email "arena-verification@users.noreply.github.com"
-          git add verification/shots verification/metrics.json
+          mkdir -p verification/shots
+          git add verification/shots verification/metrics.json verification/diagnostics.txt || true
           if git diff --cached --quiet; then echo "No evidence files to commit."; exit 0; fi
           git commit -m "verification: headless viewport screenshots + telemetry"
           git push origin "HEAD:${{ github.ref_name }}"
