@@ -235,7 +235,7 @@ varying vec3 vC; varying float vT; varying float vS;
 uniform float uAudio;
 void main(){
   float a = pow(1. - vT, 1.3) + vT*.9*step(.5,fract(vS*7.));
-  gl_FragColor = vec4(vC * a * (0.5 + uAudio*0.9), 1.);
+  gl_FragColor = vec4(vC * a * (0.38 + uAudio*0.7), 1.);
 }`;
 
 /* ------------------------------------------------------------------ */

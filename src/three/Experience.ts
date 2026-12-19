@@ -294,7 +294,7 @@ export class Experience {
     this.scene.add(pts);
 
     /* ---------------- dripping streaks ---------------- */
-    const DN = 120;
+    const DN = 70;
     const dpos = new Float32Array(DN * 6);
     const dT = new Float32Array(DN * 2);
     const dLen = new Float32Array(DN * 2);
@@ -304,7 +304,7 @@ export class Experience {
       const right = rnd() > 0.45;
       const x = right ? 7 + rnd() * 14 : -20 + rnd() * 13;
       const z = (rnd() - 0.5) * 12;
-      const len = 5 + Math.pow(rnd(), 1.6) * 22;
+      const len = 5 + Math.pow(rnd(), 1.6) * 14;
       const sd = rnd();
       const c = right ? [1.3, 0.4, 1.0] : [0.25, 1.1, 1.35];
       for (let k = 0; k < 2; k++) {
