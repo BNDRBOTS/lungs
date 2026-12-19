@@ -94,14 +94,32 @@ const ONLY = (process.env.SHOTS_ONLY || '').split(',').map((s) => s.trim()).filt
 const ACTIVE_VIEWPORTS = ONLY.length ? VIEWPORTS.filter((v) => ONLY.includes(v.name)) : VIEWPORTS;
 if (ONLY.length) log(`SHOTS_ONLY=${ONLY.join(',')} -> ${ACTIVE_VIEWPORTS.map((v) => v.name).join(', ')}`);
 
-/** Raw CDP capture: bypasses puppeteer's screenshot pipeline (font waits etc.),
- *  which under SwiftShader stretch captures to minutes. */
+/** Screencast capture: frames come from the compositor surface itself, so they
+ *  are fast and always drawn. (Direct Page.captureScreenshot in headless-shell
+ *  returned blank 759-byte frames — the surface is not ready for it — and
+ *  puppeteer's screenshot pipeline stretches SwiftShader captures to minutes.
+ *  A sub-20KB result is treated as blank and falls back to page.screenshot.) */
 async function capture(page, file) {
   const cdp = await page.createCDPSession();
   try {
-    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 68, captureBeyondViewport: false });
-    writeFileSync(file, Buffer.from(data, 'base64'));
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 68, everyNthFrame: 1 });
+    const data = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('screencast frame timeout')), 120000);
+      cdp.once('Page.screencastFrame', (e) => {
+        clearTimeout(timer);
+        resolve(e.data);
+        cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {});
+      });
+    });
+    const buf = Buffer.from(data, 'base64');
+    if (buf.length < 20000) throw new Error(`blank capture (${buf.length} bytes)`);
+    writeFileSync(file, buf);
+  } catch (e) {
+    log(`screencast capture failed (${e.message}); falling back to page.screenshot`);
+    await cdp.send('Page.stopScreencast').catch(() => {});
+    await page.screenshot({ path: file, type: 'jpeg', quality: 68 });
   } finally {
+    await cdp.send('Page.stopScreencast').catch(() => {});
     await cdp.detach().catch(() => {});
   }
 }
