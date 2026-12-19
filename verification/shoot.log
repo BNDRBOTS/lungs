@@ -1,0 +1,9 @@
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.1s] browser HeadlessChrome/160.0.8195.19
+[0.1s] viewport mobile 390x844
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[14.8s] fps=6
+[205.6s] shot verification/shots/mobile-surface.jpg overflow=0px
+[434.5s] ERROR viewport mobile: Page.captureScreenshot timed out. Increase the 'protocolTimeout' setting in launch/connect calls for a higher timeout if needed.
+[434.5s] viewport tablet 768x1024

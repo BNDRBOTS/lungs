@@ -1,0 +1,6 @@
+date: 2026-12-19T18:44:36Z
+chrome_path: /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+install log tail:
+chrome-headless-shell@160.0.8195.19 /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+Google Chrome for Testing 160.0.8195.19
+node: v22.24.0  npm: 10.9.9
