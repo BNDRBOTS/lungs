@@ -103,16 +103,21 @@ async function capture(page, file) {
   const cdp = await page.createCDPSession();
   try {
     await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 68, everyNthFrame: 1 });
-    const data = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('screencast frame timeout')), 120000);
-      cdp.once('Page.screencastFrame', (e) => {
-        clearTimeout(timer);
-        resolve(e.data);
+    // The first screencast frame can predate the next drawn surface (a blank
+    // <1KB jpeg). Keep consuming frames until a real one arrives.
+    const buf = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('screencast frame timeout')), 240000);
+      const onFrame = (e) => {
         cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {});
-      });
+        const b = Buffer.from(e.data, 'base64');
+        if (b.length >= 20000) {
+          clearTimeout(timer);
+          cdp.off('Page.screencastFrame', onFrame);
+          resolve(b);
+        }
+      };
+      cdp.on('Page.screencastFrame', onFrame);
     });
-    const buf = Buffer.from(data, 'base64');
-    if (buf.length < 20000) throw new Error(`blank capture (${buf.length} bytes)`);
     writeFileSync(file, buf);
   } catch (e) {
     log(`screencast capture failed (${e.message}); falling back to page.screenshot`);
@@ -121,6 +126,34 @@ async function capture(page, file) {
   } finally {
     await cdp.send('Page.stopScreencast').catch(() => {});
     await cdp.detach().catch(() => {});
+  }
+}
+
+/**
+ * Wait until the flight actually arrives: under SwiftShader the frame rate is
+ * ~1fps and the camera smoothing is dt-clamped, so a fixed sleep photographs
+ * the surface for every depth. The hero/finale opacity (set by the HUD loop
+ * from the same smoothed progress) is the observable arrival signal.
+ */
+async function waitForSettle(page, frac) {
+  if (frac < 0.05) return;
+  const stop = startPump(page);
+  const t0 = Date.now();
+  try {
+    await page.waitForFunction((f) => {
+      const hero = document.querySelector('.hero-title')?.parentElement;
+      const heroO = hero ? Number(hero.style.opacity || 1) : 1;
+      if (f >= 0.9) {
+        const finale = document.querySelector('section[aria-labelledby="finale-title"]');
+        return finale ? Number(finale.style.opacity || 0) > 0.5 : false;
+      }
+      return heroO < 0.05;
+    }, { timeout: 300000, polling: 1000 }, frac);
+    log(`settled at depth ${frac} after ${Math.round((Date.now() - t0) / 1000)}s`);
+  } catch {
+    log(`WARN depth ${frac} never settled within 300s (hero still up)`);
+  } finally {
+    stop();
   }
 }
 
@@ -136,6 +169,9 @@ for (const vp of ACTIVE_VIEWPORTS) {
     await page.evaluateOnNewDocument(() => {
       window.__lcp = 0;
       window.__clsValue = 0;
+      window.__frames = 0;
+      const count = () => { window.__frames++; requestAnimationFrame(count); };
+      requestAnimationFrame(count);
       try {
         new PerformanceObserver((list) => {
           for (const e of list.getEntries()) if (e.startTime > window.__lcp) window.__lcp = e.startTime;
@@ -151,31 +187,11 @@ for (const vp of ACTIVE_VIEWPORTS) {
     await waitForLoader(page, errors);
     await Promise.race([page.evaluate(() => document.fonts.ready), sleep(6000)]);
 
-    // FPS over 2.5s of rAF while pumping frames from the Node side.
-    let fps = -1;
-    {
-      const stop = startPump(page);
-      try {
-        fps = await Promise.race([
-          page.evaluate(() => new Promise((resolve) => {
-            let frames = 0;
-            const t0 = performance.now();
-            const tick = () => {
-              frames++;
-              if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
-              else resolve(Math.round((frames / (performance.now() - t0)) * 1000));
-            };
-            requestAnimationFrame(tick);
-          })),
-          sleep(10000).then(() => -1),
-        ]);
-      } catch (e) {
-        errors.push(`fps probe: ${e.message}`);
-      } finally {
-        stop();
-      }
-    }
-    log(`fps=${fps}`);
+    // FPS is derived at the end from the injected rAF counter over the whole
+    // viewport session (SwiftShader software rendering — a floor, not a GPU
+    // measurement). A dedicated probe starves in headless-shell, so no probe.
+    const fpsT0 = Date.now();
+    const fpsF0 = await page.evaluate(() => window.__frames || 0).catch(() => 0);
 
     const overflowPx = [];
     // Mobile already has surface+inhale evidence from earlier runs; re-shoot just
@@ -186,9 +202,7 @@ for (const vp of ACTIVE_VIEWPORTS) {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         window.scrollTo({ top: frac * max, behavior: 'instant' });
       }, d.at);
-      const stop = startPump(page);
-      await sleep(1500);
-      stop();
+      await waitForSettle(page, d.at);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth).catch(() => -1);
       overflowPx.push(overflow);
       const file = `${OUT}/${vp.name}-${d.label}.jpg`;
@@ -201,7 +215,11 @@ for (const vp of ACTIVE_VIEWPORTS) {
         failures++;
       }
       if (overflow > 1) failures++;
+      saveMetrics();
     }
+    const fpsNow = await page.evaluate(() => window.__frames || 0).catch(() => fpsF0);
+    const fps = Math.round(((fpsNow - fpsF0) / Math.max(1, (Date.now() - fpsT0) / 1000)) * 10) / 10;
+    log(`session fps (swiftshader) ≈ ${fps}`);
     const perf = await page.evaluate(() => ({ lcp: Math.round(window.__lcp || 0), cls: Number((window.__clsValue || 0).toFixed(4)) })).catch(() => ({ lcp: -1, cls: -1 }));
     metrics.viewports.push({ name: vp.name, width: vp.width, height: vp.height, fps, lcpMs: perf.lcp, cls: perf.cls, overflowPx, errors });
     saveMetrics();
