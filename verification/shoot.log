@@ -30,3 +30,21 @@
 [316.8s] fps=0
 [429.9s] shot verification/shots/desktop-surface.jpg overflow=0px
 [511.3s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[0.0s] launching /home/runner/work/_temp/chrome/chrome-headless-shell/linux-160.0.8195.19/chrome-headless-shell-linux64/chrome-headless-shell
+[0.2s] browser HeadlessChrome/160.0.8195.19
+[0.2s] SHOTS_ONLY=desktop -> desktop
+[0.2s] viewport desktop 1440x900
+[0.2s] goto
+[0.3s] loaded, waiting for loader
+[43.3s] fps=1
+[102.4s] screencast capture failed (blank capture (315 bytes)); falling back to page.screenshot
+[216.3s] shot verification/shots/desktop-surface.jpg overflow=0px
+[282.4s] screencast capture failed (blank capture (374 bytes)); falling back to page.screenshot
+[343.9s] shot verification/shots/desktop-inhale.jpg overflow=0px
+[384.8s] screencast capture failed (blank capture (368 bytes)); falling back to page.screenshot
+[441.9s] shot verification/shots/desktop-compression.jpg overflow=0px
+[485.3s] screencast capture failed (blank capture (370 bytes)); falling back to page.screenshot
+[538.1s] shot verification/shots/desktop-finale.jpg overflow=0px
+[538.1s] reduced-motion pass
+[626.9s] reduced-motion glow=none heroTransform=matrix(1, 0, 0, 1, 0, 0) errors=0
+[661.0s] DONE failures=0
